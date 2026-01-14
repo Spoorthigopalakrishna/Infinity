@@ -1,62 +1,57 @@
-```md
-# Local Development Setup
+# Infinity Health Portal
 
-This project uses Docker Compose to run all required services locally with a single command.
+## Project Overview
 
-## Tech Stack
-- Backend: NestJS
-- Frontend: React (Vite)
-- Database: PostgreSQL
-- Cache: Redis
-- Containerization: Docker & Docker Compose
+Infinity Health Portal is a comprehensive medical technology platform designed for healthcare management. It provides doctors, patients, and administrators with an integrated system for managing appointments, medical records, and patient care.
 
-## Prerequisites
-- Docker Desktop (running)
-- Node.js (LTS)
+## How can I edit this code?
 
-## Project Structure
+There are several ways of editing your application.
+
+**Use your preferred IDE**
+
+Clone this repo and use your local development environment. The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+
+Follow these steps:
+
+```sh
+# Step 1: Clone the repository using the project's Git URL.
+git clone <YOUR_GIT_URL>
+
+# Step 2: Navigate to the project directory.
+cd <YOUR_PROJECT_NAME>
+
+# Step 3: Install the necessary dependencies.
+npm i
+
+# Step 4: Start the development server with auto-reloading and an instant preview.
+npm run dev
 ```
 
-.
-├── backend/
-│   └── Dockerfile
-├── frontend/
-│   └── Dockerfile
-├── docker-compose.yml
-└── README.md
+**Edit a file directly in GitHub**
 
-````
+- Navigate to the desired file(s).
+- Click the "Edit" button (pencil icon) at the top right of the file view.
+- Make your changes and commit the changes.
 
-## Run the Project
+**Use GitHub Codespaces**
 
-Build and start all services:
-```bash
-docker-compose up --build
-````
+- Navigate to the main page of your repository.
+- Click on the "Code" button (green button) near the top right.
+- Select the "Codespaces" tab.
+- Click on "New codespace" to launch a new Codespace environment.
+- Edit files directly within the Codespace and commit and push your changes once you're done.
 
-## Access the Application
+## How can I deploy this project?
 
-* Backend API: [http://localhost:3000](http://localhost:3000)
-* Frontend UI: [http://localhost:5173](http://localhost:5173)
+Build the project for production using `npm run build` and deploy to your preferred hosting platform (Vercel, Netlify, AWS, etc.).
 
-## Stop the Project
+## Technologies Used
 
-```bash
-docker-compose down
-```
+This project is built with:
 
-## Restart
-
-```bash
-docker-compose up
-```
-
-## Notes
-
-* PostgreSQL runs on port 5432
-* Redis runs on port 6379
-* No local installation of PostgreSQL or Redis is required
-* Services communicate using Docker service names
-
-```
-```
+- Vite
+- TypeScript
+- React
+- shadcn-ui
+- Tailwind CSS
