@@ -20,33 +20,90 @@ const ProfilePage: React.FC = () => {
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
-    email: '',
+    dateOfBirth: '',
+    gender: '',
     phone: '',
+    email: '',
+    address: '',
+    medicalHistory: '',
   });
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Load user data on mount
   useEffect(() => {
     if (user) {
       setUserData(user);
       setFormData({
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        dateOfBirth: (user as any).dateOfBirth || '',
+        gender: (user as any).gender || '',
         phone: user.phone || '',
+        email: user.email || '',
+        address: (user as any).address || '',
+        medicalHistory: (user as any).medicalHistory || '',
       });
     }
     setIsLoading(false);
   }, [user]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
+    // Clear error for this field if it exists
+    if (errors[name]) {
+      setErrors((prev) => ({
+        ...prev,
+        [name]: '',
+      }));
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formData.firstName.trim()) {
+      newErrors.firstName = 'First name is required';
+    } else if (formData.firstName.length < 2) {
+      newErrors.firstName = 'First name must be at least 2 characters';
+    }
+
+    if (!formData.lastName.trim()) {
+      newErrors.lastName = 'Last name is required';
+    } else if (formData.lastName.length < 2) {
+      newErrors.lastName = 'Last name must be at least 2 characters';
+    }
+
+    if (!formData.dateOfBirth) {
+      newErrors.dateOfBirth = 'Date of birth is required';
+    } else {
+      const age = new Date().getFullYear() - new Date(formData.dateOfBirth).getFullYear();
+      if (age < 0 || age > 120) {
+        newErrors.dateOfBirth = 'Please enter a valid date of birth';
+      }
+    }
+
+    if (formData.email && !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(formData.email)) {
+      newErrors.email = 'Please enter a valid email address';
+    }
+
+    if (formData.phone && !/^[+]?[(]?[0-9]{3}[)]?[-\s.]?[0-9]{3}[-\s.]?[0-9]{4,6}$/.test(formData.phone)) {
+      newErrors.phone = 'Please enter a valid phone number';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleSave = async () => {
+    if (!validateForm()) {
+      toast.error('Please fix the errors below');
+      return;
+    }
+
     if (!userData) return;
 
     setIsSaving(true);
@@ -58,7 +115,13 @@ const ProfilePage: React.FC = () => {
         lastName: formData.lastName,
         email: formData.email,
         phone: formData.phone,
-      };
+        ...(userData.role === 'patient' && {
+          dateOfBirth: formData.dateOfBirth,
+          gender: formData.gender,
+          address: formData.address,
+          medicalHistory: formData.medicalHistory,
+        }),
+      } as User;
 
       // Simulate API call
       await new Promise((resolve) => setTimeout(resolve, 500));
@@ -78,12 +141,17 @@ const ProfilePage: React.FC = () => {
   const handleCancel = () => {
     if (userData) {
       setFormData({
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        email: userData.email,
+        firstName: userData.firstName || '',
+        lastName: userData.lastName || '',
+        dateOfBirth: (userData as any).dateOfBirth || '',
+        gender: (userData as any).gender || '',
         phone: userData.phone || '',
+        email: userData.email || '',
+        address: (userData as any).address || '',
+        medicalHistory: (userData as any).medicalHistory || '',
       });
     }
+    setErrors({});
     setIsEditing(false);
   };
 
@@ -178,22 +246,39 @@ const ProfilePage: React.FC = () => {
 
         <CardContent>
           <div className="space-y-6">
+            {/* Error Alert */}
+            {Object.keys(errors).length > 0 && isEditing && (
+              <div className="p-4 rounded-lg bg-red-50 border border-red-200">
+                <p className="text-sm font-medium text-red-800 mb-2">Please fix the following errors:</p>
+                <ul className="text-sm text-red-700 list-disc list-inside space-y-1">
+                  {Object.values(errors).map((error, idx) => (
+                    <li key={idx}>{error}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Form Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* First Name */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">
-                  First Name
+                  First Name <span className="text-red-500">*</span>
                 </label>
                 {isEditing ? (
-                  <input
-                    type="text"
-                    name="firstName"
-                    value={formData.firstName}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="First name"
-                  />
+                  <>
+                    <input
+                      type="text"
+                      name="firstName"
+                      value={formData.firstName}
+                      onChange={handleInputChange}
+                      className={`w-full px-3 py-2 rounded-lg border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary ${
+                        errors.firstName ? 'border-red-500 bg-red-50' : 'border-input'
+                      }`}
+                      placeholder="First name"
+                    />
+                    {errors.firstName && <p className="text-sm text-red-500">{errors.firstName}</p>}
+                  </>
                 ) : (
                   <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
                     {userData.firstName}
@@ -204,17 +289,22 @@ const ProfilePage: React.FC = () => {
               {/* Last Name */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">
-                  Last Name
+                  Last Name <span className="text-red-500">*</span>
                 </label>
                 {isEditing ? (
-                  <input
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="Last name"
-                  />
+                  <>
+                    <input
+                      type="text"
+                      name="lastName"
+                      value={formData.lastName}
+                      onChange={handleInputChange}
+                      className={`w-full px-3 py-2 rounded-lg border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary ${
+                        errors.lastName ? 'border-red-500 bg-red-50' : 'border-input'
+                      }`}
+                      placeholder="Last name"
+                    />
+                    {errors.lastName && <p className="text-sm text-red-500">{errors.lastName}</p>}
+                  </>
                 ) : (
                   <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
                     {userData.lastName}
@@ -223,45 +313,153 @@ const ProfilePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Email */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Email</label>
-              {isEditing ? (
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                  placeholder="Email address"
-                />
-              ) : (
-                <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
-                  {userData.email}
-                </p>
-              )}
+            {/* Date of Birth and Gender */}
+            {userData.role === 'patient' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Date of Birth */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-foreground">
+                    Date of Birth <span className="text-red-500">*</span>
+                  </label>
+                  {isEditing ? (
+                    <>
+                      <input
+                        type="date"
+                        name="dateOfBirth"
+                        value={formData.dateOfBirth}
+                        onChange={handleInputChange}
+                        className={`w-full px-3 py-2 rounded-lg border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary ${
+                          errors.dateOfBirth ? 'border-red-500 bg-red-50' : 'border-input'
+                        }`}
+                      />
+                      {errors.dateOfBirth && <p className="text-sm text-red-500">{errors.dateOfBirth}</p>}
+                    </>
+                  ) : (
+                    <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
+                      {formData.dateOfBirth ? new Date(formData.dateOfBirth).toLocaleDateString() : 'Not provided'}
+                    </p>
+                  )}
+                </div>
+
+                {/* Gender */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-foreground">Gender</label>
+                  {isEditing ? (
+                    <select
+                      name="gender"
+                      value={formData.gender}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    >
+                      <option value="">Select Gender</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="other">Other</option>
+                      <option value="prefer-not-to-say">Prefer not to say</option>
+                    </select>
+                  ) : (
+                    <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
+                      {formData.gender ? formData.gender.charAt(0).toUpperCase() + formData.gender.slice(1) : 'Not provided'}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Email and Phone */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Email */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Email</label>
+                {isEditing ? (
+                  <>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      className={`w-full px-3 py-2 rounded-lg border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary ${
+                        errors.email ? 'border-red-500 bg-red-50' : 'border-input'
+                      }`}
+                      placeholder="Email address"
+                    />
+                    {errors.email && <p className="text-sm text-red-500">{errors.email}</p>}
+                  </>
+                ) : (
+                  <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
+                    {userData.email}
+                  </p>
+                )}
+              </div>
+
+              {/* Phone */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">
+                  Phone Number
+                </label>
+                {isEditing ? (
+                  <>
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                      className={`w-full px-3 py-2 rounded-lg border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary ${
+                        errors.phone ? 'border-red-500 bg-red-50' : 'border-input'
+                      }`}
+                      placeholder="+1 (555) 123-4567"
+                    />
+                    {errors.phone && <p className="text-sm text-red-500">{errors.phone}</p>}
+                  </>
+                ) : (
+                  <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
+                    {userData.phone || 'Not provided'}
+                  </p>
+                )}
+              </div>
             </div>
 
-            {/* Phone */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                Phone (Optional)
-              </label>
-              {isEditing ? (
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                  placeholder="Phone number"
-                />
-              ) : (
-                <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
-                  {userData.phone || 'Not provided'}
-                </p>
-              )}
-            </div>
+            {/* Address */}
+            {userData.role === 'patient' && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Address</label>
+                {isEditing ? (
+                  <textarea
+                    name="address"
+                    value={formData.address}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    placeholder="123 Main Street, City, State, ZIP"
+                    rows={3}
+                  />
+                ) : (
+                  <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
+                    {formData.address || 'Not provided'}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Medical History */}
+            {userData.role === 'patient' && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Medical History</label>
+                {isEditing ? (
+                  <textarea
+                    name="medicalHistory"
+                    value={formData.medicalHistory}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    placeholder="Enter relevant medical history, past surgeries, allergies, chronic conditions, etc."
+                    rows={4}
+                  />
+                ) : (
+                  <p className="px-3 py-2 rounded-lg bg-muted text-foreground">
+                    {formData.medicalHistory || 'Not provided'}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Account Info */}
             <div className="pt-4 border-t border-border space-y-3">
