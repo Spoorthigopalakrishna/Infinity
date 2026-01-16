@@ -76,7 +76,7 @@ const AdminDashboard: React.FC = () => {
         <div className="animate-slide-up delay-200">
           <StatCard
             title="Revenue"
-            value={`₹${(stats?.revenue || 0).toLocaleString()}`}
+            value={stats?.revenue ? `₹${(stats.revenue).toLocaleString('en-IN')}` : '₹0'}
             icon={DollarSign}
             variant="warning"
             trend={{ value: 23, isPositive: true }}
