@@ -45,6 +45,7 @@ import PatientProfilePage from "@/pages/patient/PatientProfilePage";
 import PatientRecordsPage from "@/pages/patient/PatientRecordsPage";
 
 import NotFound from "./pages/NotFound";
+import BookingUI from "./pages/bookingUi/booking";
 
 const queryClient = new QueryClient();
 
@@ -83,7 +84,7 @@ const App = () => (
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/register" element={<RegisterPage />} />
-
+              <Route path="/booking" element={<BookingUI />} />
               {/* ==================== Admin Dashboard Routes ==================== */}
               {/* 
                 Admin Portal Features:
