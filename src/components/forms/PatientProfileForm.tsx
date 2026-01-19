@@ -3,17 +3,10 @@ import { useForm, SubmitHandler } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 
-interface PatientFormData {
+export interface PatientFormData {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
@@ -42,8 +35,6 @@ export const PatientProfileForm: React.FC<PatientProfileFormProps> = ({
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
-    setValue,
-    watch,
   } = useForm<PatientFormData>({
     mode: 'onBlur',
     defaultValues: {
@@ -57,8 +48,6 @@ export const PatientProfileForm: React.FC<PatientProfileFormProps> = ({
       medicalHistory: initialData?.medicalHistory || '',
     },
   });
-
-  const gender = watch('gender');
 
   // Update form when initialData changes
   useEffect(() => {
