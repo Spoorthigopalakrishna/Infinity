@@ -3,23 +3,56 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, User } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, User, Phone, Stethoscope, Users } from 'lucide-react';
 import infinityLogo from '@/assets/logo.png';
 import { toast } from 'sonner';
+import type { UserRole } from '@/types';
 
 const signupSchema = z.object({
     firstName: z.string().min(2, 'First name must be at least 2 characters'),
     lastName: z.string().min(2, 'Last name must be at least 2 characters'),
     email: z.string().email('Please enter a valid email'),
+    phone: z.string().optional(),
     password: z.string().min(6, 'Password must be at least 6 characters'),
+    confirmPassword: z.string().min(6, 'Password confirmation is required'),
+    role: z.enum(['doctor', 'patient', 'staff'], {
+        errorMap: () => ({ message: 'Please select a role' })
+    }),
+}).refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ["confirmPassword"],
 });
 
 type SignupFormData = z.infer<typeof signupSchema>;
 
+const roles: { value: UserRole; label: string; description: string; icon: React.ReactNode }[] = [
+  { 
+    value: 'doctor', 
+    label: 'Doctor', 
+    description: 'Healthcare Provider',
+    icon: <Stethoscope className="h-5 w-5" />
+  },
+  { 
+    value: 'patient', 
+    label: 'Patient', 
+    description: 'Patient Account',
+    icon: <User className="h-5 w-5" />
+  },
+  { 
+    value: 'staff', 
+    label: 'Staff', 
+    description: 'Medical Staff',
+    icon: <Users className="h-5 w-5" />
+  },
+];
+
 const SignupPage: React.FC = () => {
+    const { register: authRegister } = useAuth();
     const navigate = useNavigate();
     const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     const {
@@ -28,16 +61,27 @@ const SignupPage: React.FC = () => {
         formState: { errors },
     } = useForm<SignupFormData>({
         resolver: zodResolver(signupSchema),
+        defaultValues: {
+            role: 'patient',
+        },
     });
 
     const onSubmit = async (data: SignupFormData) => {
         setIsLoading(true);
-        // Simulate API call
-        setTimeout(() => {
+        try {
+            await authRegister({
+                firstName: data.firstName,
+                lastName: data.lastName,
+                email: data.email,
+                phone: data.phone,
+                password: data.password,
+                role: data.role,
+            });
+        } catch (error) {
+            const errorMsg = error instanceof Error ? error.message : 'Registration failed';
+            toast.error(errorMsg);
             setIsLoading(false);
-            toast.success('Account created successfully! Please login.');
-            navigate('/login');
-        }, 1500);
+        }
     };
 
     return (
@@ -118,6 +162,20 @@ const SignupPage: React.FC = () => {
                         </div>
 
                         <div>
+                            <label className="block text-sm font-medium text-foreground mb-2">Phone Number (Optional)</label>
+                            <div className="relative">
+                                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                                <input
+                                    type="tel"
+                                    {...register('phone')}
+                                    className={cn('input-medical pl-12', errors.phone && 'border-destructive focus:ring-destructive')}
+                                    placeholder="+1 (555) 000-0000"
+                                />
+                            </div>
+                            {errors.phone && <p className="mt-1 text-sm text-destructive">{errors.phone.message}</p>}
+                        </div>
+
+                        <div>
                             <label className="block text-sm font-medium text-foreground mb-2">Password</label>
                             <div className="relative">
                                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -136,6 +194,47 @@ const SignupPage: React.FC = () => {
                                 </button>
                             </div>
                             {errors.password && <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>}
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-foreground mb-2">Confirm Password</label>
+                            <div className="relative">
+                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                                <input
+                                    type={showConfirmPassword ? 'text' : 'password'}
+                                    {...register('confirmPassword')}
+                                    className={cn('input-medical pl-12 pr-12', errors.confirmPassword && 'border-destructive focus:ring-destructive')}
+                                    placeholder="••••••••"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                >
+                                    {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                                </button>
+                            </div>
+                            {errors.confirmPassword && <p className="mt-1 text-sm text-destructive">{errors.confirmPassword.message}</p>}
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-foreground mb-3">Select Your Role</label>
+                            <select
+                                {...register('role')}
+                                className={cn(
+                                  'w-full px-4 py-3 rounded-lg border-2 bg-card text-foreground transition-all',
+                                  'border-border hover:border-primary/50 focus:border-primary focus:ring-1 focus:ring-primary/50',
+                                  errors.role && 'border-destructive focus:ring-destructive'
+                                )}
+                            >
+                                <option value="">Select your role...</option>
+                                {roles.map((role) => (
+                                    <option key={role.value} value={role.value}>
+                                        {role.label}
+                                    </option>
+                                ))}
+                            </select>
+                            {errors.role && <p className="mt-2 text-sm text-destructive">{errors.role.message}</p>}
                         </div>
 
                         <button

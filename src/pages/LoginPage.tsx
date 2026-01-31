@@ -4,38 +4,86 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import authService from '@/services/authService';
 import { cn } from '@/lib/utils';
-import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Stethoscope, Users, User } from 'lucide-react';
 import infinityLogo from '@/assets/logo.png';
+import type { UserRole } from '@/types';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(1, 'Password is required'),
+  role: z.string().optional(),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
+
+const roles: { value: Exclude<UserRole, 'admin'>; label: string; description: string; icon: React.ReactNode }[] = [
+  { 
+    value: 'doctor', 
+    label: 'Doctor', 
+    description: 'Healthcare Provider',
+    icon: <Stethoscope className="h-5 w-5" />
+  },
+  { 
+    value: 'patient', 
+    label: 'Patient', 
+    description: 'Patient Account',
+    icon: <User className="h-5 w-5" />
+  },
+  { 
+    value: 'staff', 
+    label: 'Staff', 
+    description: 'Medical Staff',
+    icon: <Users className="h-5 w-5" />
+  },
+];
 
 const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [roleError, setRoleError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
+    watch,
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    mode: 'onSubmit',
   });
+
+  // Watch the email field to show/hide role selector
+  const emailValue = watch('email');
 
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
     setError(null);
+    setRoleError(null);
     try {
-      await login({ email: data.email, password: data.password });
+      const email = data.email || '';
+      const password = data.password || '';
+      
+      // Check if this is an admin account - admins don't need to select a role
+      const isAdmin = authService.isAdminEmail(email);
+      
+      // If admin, role is automatically set to 'admin'
+      // If not admin, role must be selected
+      if (!isAdmin && !data.role) {
+        setRoleError('Please select your role');
+        setIsLoading(false);
+        return;
+      }
+      
+      const role: UserRole = isAdmin ? 'admin' : (data.role as UserRole);
+      
+      await login({ email, password, role });
     } catch (err) {
-      setError('Invalid email or password');
+      const errorMsg = err instanceof Error ? err.message : 'Login failed';
+      setError(errorMsg || 'Invalid email or password');
     } finally {
       setIsLoading(false);
     }
@@ -76,8 +124,16 @@ const LoginPage: React.FC = () => {
           </div>
 
           {error && (
-            <div className="mb-6 p-4 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm text-center">
+            <div className="mb-6 p-4 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm text-center flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 flex-shrink-0" />
               {error}
+            </div>
+          )}
+
+          {roleError && (
+            <div className="mb-6 p-4 rounded-lg bg-warning/10 border border-warning/30 text-warning text-sm flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 flex-shrink-0" />
+              {roleError}
             </div>
           )}
 
@@ -130,6 +186,32 @@ const LoginPage: React.FC = () => {
                 <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>
               )}
             </div>
+
+            {!authService.isAdminEmail(emailValue || '') && (
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-3">
+                  Account Type
+                </label>
+                <select
+                  {...register('role')}
+                  className={cn(
+                    'w-full px-4 py-3 rounded-lg border-2 bg-card text-foreground transition-all',
+                    'border-border hover:border-primary/50 focus:border-primary focus:ring-1 focus:ring-primary/50',
+                    errors.role && 'border-destructive focus:ring-destructive'
+                  )}
+                >
+                  <option value="">Select your role...</option>
+                  {roles.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+                {errors.role && (
+                  <p className="mt-2 text-sm text-destructive">{errors.role.message}</p>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">

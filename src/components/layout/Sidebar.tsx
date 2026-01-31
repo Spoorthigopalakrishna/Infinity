@@ -44,6 +44,7 @@ const navItems: NavItem[] = [
   { label: 'Schedule', path: '/doctor/schedule', icon: Calendar, roles: ['doctor'] },
   { label: 'Patients', path: '/doctor/patients', icon: Users, roles: ['doctor'] },
   { label: 'Appointments', path: '/doctor/appointments', icon: ClipboardList, roles: ['doctor'] },
+  { label: 'Queue', path: '/doctor/queue', icon: Clock, roles: ['doctor'] },
   { label: 'Profile', path: '/doctor/profile', icon: UserCircle, roles: ['doctor'] },
 
   // Staff routes
@@ -57,6 +58,7 @@ const navItems: NavItem[] = [
   { label: 'Appointments', path: '/patient/appointments', icon: Calendar, roles: ['patient'] },
   { label: 'Book Appointment', path: '/patient/appointments/book', icon: ClipboardList, roles: ['patient'] },
   { label: 'Records', path: '/patient/records', icon: FolderOpen, roles: ['patient'] },
+  { label: 'Medical Records', path: '/patient/medical-records', icon: FileText, roles: ['patient'] },
   { label: 'Profile', path: '/patient/profile', icon: UserCircle, roles: ['patient'] },
 ];
 

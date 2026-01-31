@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Activity, Clock, AlertCircle, Zap } from 'lucide-react';
 
@@ -12,6 +13,7 @@ interface StatCard {
 
 const StaffDashboard: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const stats: StatCard[] = [
     {
@@ -85,11 +87,17 @@ const StaffDashboard: React.FC = () => {
           Quick Actions
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <button className="px-4 py-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium">
+          <button 
+            onClick={() => navigate('/staff/queue')}
+            className="px-4 py-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium"
+          >
             Check Queue
           </button>
-          <button className="px-4 py-3 rounded-lg border border-border text-foreground hover:bg-muted transition-colors font-medium">
-            View Tickets
+          <button 
+            onClick={() => navigate('/staff/support')}
+            className="px-4 py-3 rounded-lg border border-border text-foreground hover:bg-muted transition-colors font-medium"
+          >
+            View Appointments
           </button>
           <button className="px-4 py-3 rounded-lg border border-border text-foreground hover:bg-muted transition-colors font-medium">
             Manage Schedule
@@ -110,7 +118,7 @@ const StaffDashboard: React.FC = () => {
             <div key={i} className="flex items-center justify-between pb-3 border-b border-border last:border-0">
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  Patient support ticket #{1001 + i}
+                  Patient appointment #{1001 + i}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   Updated 2 hours ago

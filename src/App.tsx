@@ -17,6 +17,7 @@ import PatientDashboardLayout from "@/components/layout/PatientDashboardLayout";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "@/pages/SignupPage";
 import RegisterPage from "@/pages/RegisterPage";
+import PatientProfileCompletionPage from "@/pages/PatientProfileCompletionPage";
 
 // Admin pages
 import AdminDashboard from "@/pages/admin/AdminDashboard";
@@ -30,6 +31,7 @@ import DoctorPatientsPage from "@/pages/doctor/DoctorPatientsPage";
 import DoctorAppointmentsPage from "@/pages/doctor/DoctorAppointmentsPage";
 import DoctorRecordsPage from "@/pages/doctor/DoctorRecordsPage";
 import DoctorProfilePage from "@/pages/doctor/DoctorProfilePage";
+import DoctorQueuePage from "@/pages/doctor/DoctorQueuePage";
 
 // Staff pages
 import StaffDashboard from "@/pages/staff/StaffDashboard";
@@ -41,8 +43,10 @@ import PatientQueuePage from "@/pages/staff/PatientQueuePage";
 import PatientDashboard from "@/pages/patient/PatientDashboard";
 import PatientAppointmentsPage from "@/pages/patient/PatientAppointmentsPage";
 import BookAppointmentPage from "@/pages/patient/BookAppointmentPage";
+import PatientFormPage from "@/pages/patient/PatientFormPage";
 import PatientProfilePage from "@/pages/patient/PatientProfilePage";
 import PatientRecordsPage from "@/pages/patient/PatientRecordsPage";
+import PatientMedicalRecordsPage from "@/pages/patient/PatientMedicalRecordsPage";
 
 import NotFound from "./pages/NotFound";
 
@@ -83,6 +87,7 @@ const App = () => (
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/complete-profile" element={<PatientProfileCompletionPage />} />
 
               {/* ==================== Admin Dashboard Routes ==================== */}
               {/* 
@@ -130,6 +135,7 @@ const App = () => (
                 <Route path="patients" element={<DoctorPatientsPage />} />
                 <Route path="appointments" element={<DoctorAppointmentsPage />} />
                 <Route path="records" element={<DoctorRecordsPage />} />
+                <Route path="queue" element={<DoctorQueuePage />} />
                 <Route path="profile" element={<DoctorProfilePage />} />
               </Route>
 
@@ -173,7 +179,9 @@ const App = () => (
                 <Route index element={<PatientDashboard />} />
                 <Route path="appointments" element={<PatientAppointmentsPage />} />
                 <Route path="appointments/book" element={<BookAppointmentPage />} />
+                <Route path="form" element={<PatientFormPage />} />
                 <Route path="records" element={<PatientRecordsPage />} />
+                <Route path="medical-records" element={<PatientMedicalRecordsPage />} />
                 <Route path="profile" element={<PatientProfilePage />} />
               </Route>
 

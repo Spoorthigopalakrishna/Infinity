@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Calendar, Filter } from 'lucide-react';
 import AppointmentCard from '@/components/dashboard/AppointmentCard';
+import RescheduleDialog from '@/components/appointments/RescheduleDialog';
+import CancelDialog from '@/components/appointments/CancelDialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppointment } from '@/contexts/AppointmentContext';
 import type { Appointment } from '@/types';
@@ -10,10 +12,14 @@ import { toast } from 'sonner';
 
 const PatientAppointmentsPage: React.FC = () => {
   const { user } = useAuth();
-  const { getAppointmentsByPatientId, cancelAppointment } = useAppointment();
+  const { getAppointmentsByPatientId, cancelAppointment, rescheduleAppointment } = useAppointment();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'scheduled' | 'completed' | 'cancelled'>('all');
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchAppointments = async () => {
@@ -37,6 +43,7 @@ const PatientAppointmentsPage: React.FC = () => {
 
   const handleCancel = async (id: string) => {
     try {
+      setIsSubmitting(true);
       await cancelAppointment(id);
       // Refresh list
       if (user?.id) {
@@ -45,7 +52,34 @@ const PatientAppointmentsPage: React.FC = () => {
       toast.success('Appointment cancelled successfully');
     } catch {
       toast.error('Failed to cancel appointment');
+    } finally {
+      setIsSubmitting(false);
     }
+  };
+
+  const handleReschedule = async (id: string, newDate: string, newStartTime: string) => {
+    try {
+      setIsSubmitting(true);
+      await rescheduleAppointment(id, newDate, newStartTime);
+      // Refresh list
+      if (user?.id) {
+        setAppointments(getAppointmentsByPatientId(user.id));
+      }
+    } catch {
+      throw new Error('Failed to reschedule appointment');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openRescheduleDialog = (appointment: Appointment) => {
+    setSelectedAppointment(appointment);
+    setRescheduleOpen(true);
+  };
+
+  const openCancelDialog = (appointment: Appointment) => {
+    setSelectedAppointment(appointment);
+    setCancelOpen(true);
   };
 
   const filteredAppointments = appointments.filter(apt =>
@@ -122,11 +156,36 @@ const PatientAppointmentsPage: React.FC = () => {
               key={appointment.id}
               appointment={appointment}
               variant="full"
-              onCancel={appointment.status === 'scheduled' ? () => handleCancel(appointment.id) : undefined}
+              onCancel={appointment.status === 'scheduled' ? () => openCancelDialog(appointment) : undefined}
+              onReschedule={appointment.status === 'scheduled' ? () => openRescheduleDialog(appointment) : undefined}
             />
           ))}
         </div>
       )}
+
+      {/* Reschedule Dialog */}
+      <RescheduleDialog
+        isOpen={rescheduleOpen}
+        appointment={selectedAppointment}
+        onClose={() => {
+          setRescheduleOpen(false);
+          setSelectedAppointment(null);
+        }}
+        onReschedule={handleReschedule}
+        isLoading={isSubmitting}
+      />
+
+      {/* Cancel Dialog */}
+      <CancelDialog
+        isOpen={cancelOpen}
+        appointment={selectedAppointment}
+        onClose={() => {
+          setCancelOpen(false);
+          setSelectedAppointment(null);
+        }}
+        onCancel={handleCancel}
+        isLoading={isSubmitting}
+      />
     </div>
   );
 };

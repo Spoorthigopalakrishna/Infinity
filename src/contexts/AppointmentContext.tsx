@@ -9,6 +9,7 @@ interface AppointmentContextType {
     getAppointmentsByPatientId: (patientId: string) => Appointment[];
     getAvailability: (doctorId: string, date: string) => Promise<DayAvailability[]>;
     cancelAppointment: (id: string) => Promise<void>;
+    rescheduleAppointment: (id: string, newDate: string, newStartTime: string) => Promise<void>;
 }
 
 const AppointmentContext = createContext<AppointmentContextType | undefined>(undefined);
@@ -151,6 +152,43 @@ export const AppointmentProvider: React.FC<{ children: ReactNode }> = ({ childre
         ));
     };
 
+    const rescheduleAppointment = async (id: string, newDate: string, newStartTime: string) => {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Validate input
+        if (!newDate || !newStartTime) {
+            throw new Error('Date and time are required');
+        }
+
+        setAppointments(prev => prev.map(apt => {
+            if (apt.id === id) {
+                return {
+                    ...apt,
+                    date: newDate,
+                    startTime: newStartTime,
+                    // Calculate end time (assuming 30-minute appointments)
+                    endTime: calculateEndTime(newStartTime),
+                    status: 'scheduled' as const,
+                };
+            }
+            return apt;
+        }));
+    };
+
+    // Helper function to calculate end time (30 minutes after start time)
+    const calculateEndTime = (startTime: string): string => {
+        const [hours, minutes] = startTime.split(':').map(Number);
+        let endHours = hours;
+        let endMinutes = minutes + 30;
+        
+        if (endMinutes >= 60) {
+            endHours += 1;
+            endMinutes -= 60;
+        }
+        
+        return `${String(endHours).padStart(2, '0')}:${String(endMinutes).padStart(2, '0')}`;
+    };
+
     return (
         <AppointmentContext.Provider value={{
             doctors,
@@ -159,7 +197,8 @@ export const AppointmentProvider: React.FC<{ children: ReactNode }> = ({ childre
             getDoctorById,
             getAppointmentsByPatientId,
             getAvailability,
-            cancelAppointment
+            cancelAppointment,
+            rescheduleAppointment
         }}>
             {children}
         </AppointmentContext.Provider>

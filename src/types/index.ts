@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'doctor' | 'patient';
+export type UserRole = 'admin' | 'doctor' | 'staff' | 'patient';
 
 export interface User {
   id: string;
@@ -9,6 +9,18 @@ export interface User {
   avatar?: string;
   phone?: string;
   createdAt: string;
+  // Profile completion status
+  profileCompleted?: boolean;
+  // Patient Profile Fields
+  dateOfBirth?: string;
+  gender?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelation?: string;
 }
 
 export interface AuthResponse {
@@ -19,6 +31,7 @@ export interface AuthResponse {
 export interface LoginCredentials {
   email: string;
   password: string;
+  role?: UserRole;
 }
 
 export interface RegisterData {

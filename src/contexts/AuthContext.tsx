@@ -81,18 +81,35 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const login = async (credentials: LoginCredentials) => {
-    const { token, user } = await authService.login(credentials);
-    authService.setAuthData(token, user);
-    setUser(user);
-    
-    // Redirect based on role
-    const redirectPath = {
-      admin: '/admin',
-      doctor: '/doctor',
-      patient: '/patient',
-    }[user.role] || '/';
-    
-    navigate(redirectPath);
+    try {
+      console.log('AuthContext.login called with:', credentials);
+      const { token, user } = await authService.login(credentials);
+      console.log('authService.login returned:', { user, tokenLength: token.length });
+      
+      authService.setAuthData(token, user);
+      console.log('Auth data set in localStorage');
+      
+      setUser(user);
+      console.log('User state updated:', user);
+      
+      // Redirect based on role
+      const redirectPath = {
+        admin: '/admin',
+        doctor: '/doctor',
+        staff: '/staff',
+        patient: '/patient',
+      }[user.role] || '/';
+      
+      console.log('Navigating to:', redirectPath);
+      navigate(redirectPath);
+    } catch (error) {
+      console.error('Login error in AuthContext:', error);
+      // Re-throw error with meaningful message
+      if (error instanceof Error && error.message === 'ROLE_MISMATCH') {
+        throw new Error('The selected role does not match your account. Please try again with the correct role.');
+      }
+      throw error;
+    }
   };
 
   const register = async (data: RegisterData) => {
@@ -100,11 +117,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     authService.setAuthData(token, user);
     setUser(user);
     
-    // Redirect based on role
+    // Redirect based on role - patients need to complete profile first
     const redirectPath = {
       admin: '/admin',
       doctor: '/doctor',
-      patient: '/patient',
+      patient: '/complete-profile', // Patients complete profile first
+      staff: '/staff',
     }[user.role] || '/';
     
     navigate(redirectPath);

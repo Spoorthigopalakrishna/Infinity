@@ -69,18 +69,28 @@ const BookAppointmentPage: React.FC = () => {
     setIsLoading(true);
     try {
       const selectedTimeSlot = getCurrentSlots().find(s => s.id === selectedSlot);
+      
+      if (!selectedTimeSlot) {
+        toast.error('Please select all required fields');
+        setIsLoading(false);
+        return;
+      }
+
+      // Add appointment to context
       await addAppointment({
         patientId: user?.id || 'guest',
         doctorId: selectedDoctor!,
         date: selectedDate!,
-        startTime: selectedTimeSlot!.startTime,
-        endTime: selectedTimeSlot!.endTime,
+        startTime: selectedTimeSlot.startTime,
+        endTime: selectedTimeSlot.endTime,
         type: appointmentType,
         notes,
       });
+
       toast.success('Appointment booked successfully!');
       navigate('/patient/appointments');
     } catch (error) {
+      console.error('Booking error:', error);
       toast.error('Failed to book appointment');
     } finally {
       setIsLoading(false);
