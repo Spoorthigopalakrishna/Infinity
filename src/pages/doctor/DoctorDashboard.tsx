@@ -1,17 +1,27 @@
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, Clock, Users, TrendingUp, Stethoscope, FileText } from 'lucide-react';
 import StatCard from '@/components/dashboard/StatCard';
 import AppointmentCard from '@/components/dashboard/AppointmentCard';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import userService from '@/services/userService';
 import appointmentService from '@/services/appointmentService';
 import type { DashboardStats, Appointment } from '@/types';
+import CalendarView from '@/components/calendar/CalendarView';
+import AvailabilityManager from '@/components/calendar/AvailabilityManager';
+import { RealTimeProvider } from '@/contexts/RealTimeContext';
 
 const DoctorDashboard: React.FC = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Map user ID to doctor ID - for now, use '1' as default (matches mock doctor)
+  // In production, this would be fetched from backend
+  const doctorId = user?.id === 'doctor-1' || user?.role === 'doctor' ? '1' : '2';
 
   useEffect(() => {
     const fetchData = async () => {
@@ -45,6 +55,7 @@ const DoctorDashboard: React.FC = () => {
   }
 
   return (
+    <RealTimeProvider>
     <div className="space-y-8 animate-fade-in">
       <div>
         <h1 className="text-2xl font-display font-bold text-foreground">Doctor Dashboard</h1>
@@ -132,8 +143,26 @@ const DoctorDashboard: React.FC = () => {
             </button>
           </div>
         </div>
+        <div className="md:col-span-2">
+          <Card className="bg-card/50 border-border/40">
+            <CardHeader>
+              <CardTitle className="text-lg">Availability & Calendar</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <AvailabilityManager doctorId={doctorId} />
+                </div>
+                <div>
+                  <CalendarView doctorId={doctorId} role="doctor" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
+    </RealTimeProvider>
   );
 };
 

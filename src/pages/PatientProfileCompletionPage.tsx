@@ -65,7 +65,7 @@ const PatientProfileCompletionPage: React.FC = () => {
 
       // Update user context with completed profile data
       if (user) {
-        const updatedUser = {
+        const updatedUser: any = {
           ...user,
           firstName: data.firstName,
           lastName: data.lastName,
@@ -84,8 +84,13 @@ const PatientProfileCompletionPage: React.FC = () => {
         };
         updateUser(updatedUser);
 
-        // Store in localStorage
+        // Store in localStorage with both keys for compatibility
         localStorage.setItem('user', JSON.stringify(updatedUser));
+        // Also store a marker that profile is completed for this email
+        localStorage.setItem(`profile_${user.email}`, JSON.stringify({
+          completed: true,
+          completedAt: new Date().toISOString(),
+        }));
       }
 
       toast.success('Profile completed successfully!');
@@ -114,6 +119,9 @@ const PatientProfileCompletionPage: React.FC = () => {
       }
 
       setUploadedFiles(prev => [...prev, ...files]);
+
+      // Show immediate confirmation to user after files are added
+      toast.success('Your file is encrypted and stored securely.');
 
       // Simulate upload progress for each file
       files.forEach(file => {

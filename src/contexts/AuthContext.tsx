@@ -64,6 +64,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (authService.isTokenValid()) {
           const storedUser = authService.getStoredUser();
           if (storedUser) {
+            // Check if patient has previously completed profile
+            if (storedUser.role === 'patient') {
+              const profileData = localStorage.getItem(`profile_${storedUser.email}`);
+              if (profileData || storedUser.profileCompleted) {
+                storedUser.profileCompleted = true;
+              }
+            }
             setUser(storedUser);
           } else {
             const fetchedUser = await authService.getMe();
@@ -86,19 +93,34 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const { token, user } = await authService.login(credentials);
       console.log('authService.login returned:', { user, tokenLength: token.length });
       
-      authService.setAuthData(token, user);
+      // Check if user has previously completed profile
+      const storedProfileData = localStorage.getItem(`profile_${user.email}`);
+      const userWithProfile = storedProfileData 
+        ? { ...user, profileCompleted: true }
+        : user;
+      
+      authService.setAuthData(token, userWithProfile);
       console.log('Auth data set in localStorage');
       
-      setUser(user);
-      console.log('User state updated:', user);
+      setUser(userWithProfile);
+      console.log('User state updated:', userWithProfile);
       
-      // Redirect based on role
-      const redirectPath = {
-        admin: '/admin',
-        doctor: '/doctor',
-        staff: '/staff',
-        patient: '/patient',
-      }[user.role] || '/';
+      // Redirect based on role and profile completion
+      const redirectPath = (() => {
+        const baseRedirect = {
+          admin: '/admin',
+          doctor: '/doctor',
+          staff: '/staff',
+          patient: '/patient',
+        }[userWithProfile.role] || '/';
+        
+        // If patient and profile not completed, redirect to completion page
+        if (userWithProfile.role === 'patient' && !userWithProfile.profileCompleted) {
+          return '/complete-profile';
+        }
+        
+        return baseRedirect;
+      })();
       
       console.log('Navigating to:', redirectPath);
       navigate(redirectPath);
@@ -113,19 +135,24 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const register = async (data: RegisterData) => {
-    const { token, user } = await authService.register(data);
-    authService.setAuthData(token, user);
-    setUser(user);
-    
-    // Redirect based on role - patients need to complete profile first
-    const redirectPath = {
-      admin: '/admin',
-      doctor: '/doctor',
-      patient: '/complete-profile', // Patients complete profile first
-      staff: '/staff',
-    }[user.role] || '/';
-    
-    navigate(redirectPath);
+    try {
+      const { token, user } = await authService.register(data);
+      authService.setAuthData(token, user);
+      setUser(user);
+      
+      // Redirect based on role - patients go to complete-profile if not yet completed
+      const redirectPath = {
+        admin: '/admin',
+        doctor: '/doctor',
+        patient: user.profileCompleted ? '/patient' : '/complete-profile',
+        staff: '/staff',
+      }[user.role] || '/';
+      
+      navigate(redirectPath);
+    } catch (error) {
+      console.error('Registration error in AuthContext:', error);
+      throw error;
+    }
   };
 
   const updateUser = (updatedUser: User) => {

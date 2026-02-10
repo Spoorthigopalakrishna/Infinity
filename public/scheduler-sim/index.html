@@ -1,0 +1,414 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scheduler Simulation — Doctor & Patient</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--muted:#94a3b8;--ok:#16a34a;--busy:#dc2626;--blocked:#64748b}
+    body{font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#020617, #07102a);color:#e6eef8;margin:0;padding:24px}
+    .wrap{display:flex;gap:16px}
+    .panel{flex:1;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border:1px solid rgba(255,255,255,0.03);padding:16px;border-radius:8px}
+    h2{margin:0 0 12px 0;font-size:18px}
+    .controls{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+    .tz-select{background:#0b1220;border:1px solid rgba(255,255,255,0.04);padding:6px 8px;color:var(--muted);border-radius:4px}
+    .grid{display:grid;grid-template-columns:120px 1fr;gap:8px}
+    .slot{padding:6px 8px;border-radius:4px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+    .slot.time{color:var(--muted);width:120px}
+    .slot.available{background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.06));border:1px solid rgba(16,185,129,0.12);color:#bff5d0}
+    .slot.booked{background:linear-gradient(90deg, rgba(220,38,38,0.12), rgba(220,38,38,0.06));border:1px solid rgba(220,38,38,0.12);color:#ffd7d7}
+    .slot.blocked{background:linear-gradient(90deg, rgba(99,102,241,0.06), rgba(99,102,241,0.03));border:1px solid rgba(99,102,241,0.06);color:#cbd5ff}
+    button{background:#0b1220;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:6px 8px;border-radius:6px;cursor:pointer}
+    button.primary{background:#083344;border:1px solid rgba(16,185,129,0.16);color:#9ef0cf}
+    .toast{position:fixed;right:16px;bottom:16px;background:#07102a;border:1px solid rgba(255,255,255,0.04);padding:10px 12px;border-radius:8px}
+    .legend{display:flex;gap:8px;align-items:center;margin-top:8px}
+    .legend .item{display:flex;gap:6px;align-items:center}
+    .pill{width:14px;height:14px;border-radius:4px}
+  </style>
+</head>
+<body>
+  <h1>Scheduler Simulation (frontend-only)</h1>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+    <p style="color:var(--muted);margin:0">This demo runs entirely in the browser. Use the Doctor panel to set availability (click slots), and the Patient panel to book. Real-time events, optimistic UI, and conflict handling are simulated.</p>
+    <button id="run-tests" style="margin-left:auto">Run tests</button>
+  </div>
+  <div class="wrap">
+    <div class="panel" id="doctor-root"></div>
+    <div class="panel" id="patient-root"></div>
+  </div>
+  <div id="toasts"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/luxon@3/build/global/luxon.min.js"></script>
+  <script>
+  (function(){
+    const { DateTime, Interval } = luxon;
+    const e = React.createElement;
+    // Simple PubSub server simulation with atomic checks
+    class SimServer {
+      constructor(){
+        this.doctors = {}; // doctorId -> {availability: Set of slotKeys, appointments: []}
+        this.subscribers = {}; // doctorId -> [cb]
+        this.holds = new Map(); // holdId -> {doctorId, slotKey, expiresAt}
+        this.nextId = 1;
+      }
+      _ensureDoctor(id){
+        if(!this.doctors[id]) this.doctors[id] = {availability:new Set(), appointments:[]};
+      }
+      subscribe(doctorId, cb){
+        this.subscribers[doctorId] = this.subscribers[doctorId]||[];
+        this.subscribers[doctorId].push(cb);
+        // return unsubscribe
+        return ()=>{ this.subscribers[doctorId]=this.subscribers[doctorId].filter(x=>x!==cb) };
+      }
+      _emit(doctorId, evt, payload){
+        (this.subscribers[doctorId]||[]).forEach(cb=>cb(evt,payload));
+      }
+      // slotKey is ISO UTC start string
+      toggleAvailability(doctorId, slotKey){
+        this._ensureDoctor(doctorId);
+        const s = this.doctors[doctorId].availability;
+        if(s.has(slotKey)) s.delete(slotKey); else s.add(slotKey);
+        this._emit(doctorId,'availability.updated', {availability:Array.from(s)});
+      }
+      // set or unset multiple availability keys at once
+      bulkSetAvailability(doctorId, slotKeys, add=true){
+        this._ensureDoctor(doctorId);
+        const s = this.doctors[doctorId].availability;
+        if(add){ slotKeys.forEach(k=>s.add(k)); }
+        else{ slotKeys.forEach(k=>s.delete(k)); }
+        this._emit(doctorId,'availability.updated', {availability:Array.from(s)});
+      }
+      createHold(doctorId, slotKey, ttlMs=90_000){
+        // atomic-ish: fail if an appointment exists or hold exists
+        this._ensureDoctor(doctorId);
+        const appts = this.doctors[doctorId].appointments;
+        if(appts.find(a=>a.slotKey===slotKey && a.status!=='cancelled')) return {ok:false, reason:'booked'};
+        for(const h of this.holds.values()) if(h.doctorId===doctorId && h.slotKey===slotKey) return {ok:false, reason:'held'};
+        const id = 'H'+(this.nextId++);
+        const expiresAt = Date.now()+ttlMs;
+        this.holds.set(id,{doctorId,slotKey,expiresAt});
+        setTimeout(()=>{ // cleanup
+          const h = this.holds.get(id);
+          if(h && Date.now()>=h.expiresAt) { this.holds.delete(id); this._emit(doctorId,'hold.expired',{holdId:id,slotKey}); }
+        }, ttlMs+50);
+        return {ok:true, holdId:id};
+      }
+      releaseHold(holdId){ this.holds.delete(holdId); }
+      createAppointment({doctorId,patientId,slotKey,meta={}}){
+        // simulate network delay and decision
+        return new Promise((resolve)=>{
+          setTimeout(()=>{
+            this._ensureDoctor(doctorId);
+            // check holds or appointments
+            const appts = this.doctors[doctorId].appointments;
+            if(appts.find(a=>a.slotKey===slotKey && a.status!=='cancelled')){
+              resolve({ok:false,code:'conflict',reason:'already_booked'}); return;
+            }
+            // if not available in availability set, check
+            if(!this.doctors[doctorId].availability.has(slotKey)){
+              resolve({ok:false,code:'unavailable',reason:'not_available'}); return;
+            }
+            // everything fine -> create
+            const id = 'A'+(this.nextId++);
+            const ap={id,doctorId,patientId,slotKey,status:'confirmed',meta,createdAt:Date.now()};
+            this.doctors[doctorId].appointments.push(ap);
+            this._emit(doctorId,'appointment.created',ap);
+            resolve({ok:true,appointment:ap});
+          }, Math.random()*800 + 200);
+        });
+      }
+      cancelAppointment(doctorId, appointmentId){
+        this._ensureDoctor(doctorId);
+        const appts = this.doctors[doctorId].appointments;
+        const a = appts.find(x=>x.id===appointmentId);
+        if(!a) return false;
+        a.status='cancelled';
+        this._emit(doctorId,'appointment.cancelled',a);
+        return true;
+      }
+    }
+
+    const server = new SimServer();
+
+    // utility for slots: create 30-min slots for a given day in user's timezone but store keys in UTC ISO
+    function createDaySlots(dayISO, tz){
+      // dayISO like 2026-02-09
+      const slots = [];
+      let dt = DateTime.fromISO(dayISO,{zone:tz}).startOf('day');
+      for(let i=0;i<24*2;i++){
+        const start = dt.plus({minutes:30*i});
+        const end = start.plus({minutes:30});
+        slots.push({start,startISOLocal:start.toISO(),startUTC:start.toUTC().toISO(),endUTC:end.toUTC().toISO(),label:start.toFormat('HH:mm')});
+      }
+      return slots;
+    }
+
+    function createWeekSlots(startDayISO, tz){
+      // startDayISO is a day in the week; return slots for 7 days flattened
+      const base = DateTime.fromISO(startDayISO,{zone:tz}).startOf('day');
+      const all = [];
+      for(let d=0; d<7; d++){
+        const day = base.plus({days:d});
+        for(let i=0;i<24*2;i++){
+          const start = day.plus({minutes:30*i});
+          all.push({start, startUTC:start.toUTC().toISO(), label: day.toFormat('ccc')+' '+start.toFormat('HH:mm')});
+        }
+      }
+      return all;
+    }
+
+    // Simple Toasts
+    function showToast(msg, timeout=3000){
+      const root = document.getElementById('toasts');
+      const el = document.createElement('div'); el.className='toast'; el.textContent=msg; root.appendChild(el);
+      setTimeout(()=>{ el.remove(); }, timeout);
+    }
+
+    // DoctorPanel Component
+    function DoctorPanel({doctorId}){
+      const [tz,setTz] = React.useState(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+      const [day,setDay] = React.useState(DateTime.now().setZone(tz).toISODate());
+      const [viewMode,setViewMode] = React.useState('day'); // day | week
+      const [slots,setSlots] = React.useState(()=>createDaySlots(day,tz));
+      const [availability,setAvailability] = React.useState(new Set());
+      const [appointments,setAppointments] = React.useState([]);
+      const [recurrence,setRecurrence] = React.useState({visible:false,slot:null,type:'daily',count:3});
+
+      React.useEffect(()=>{
+        if(viewMode==='day') setSlots(createDaySlots(day,tz));
+        else setSlots(createWeekSlots(day,tz));
+      },[day,tz,viewMode]);
+
+      React.useEffect(()=>{
+        server._ensureDoctor(doctorId);
+        // initial sync
+        const s = new Set(server.doctors[doctorId].availability);
+        setAvailability(s);
+        setAppointments([...server.doctors[doctorId].appointments]);
+        const unsub = server.subscribe(doctorId,(evt,payload)=>{
+          if(evt==='availability.updated') setAvailability(new Set(payload.availability));
+          if(evt==='appointment.created') setAppointments(prev=>[...prev.filter(x=>x.id!==payload.id),payload]);
+          if(evt==='appointment.cancelled') setAppointments(prev=>prev.map(x=>x.id===payload.id?payload:x));
+        });
+        return ()=>unsub();
+      },[doctorId]);
+
+      function openRecurrence(slot){
+        setRecurrence({visible:true,slot,type:'daily',count:3});
+      }
+      function applyRecurrence(){
+        const {slot,type,count} = recurrence;
+        if(!slot) return setRecurrence({visible:false,slot:null,type:'daily',count:3});
+        // toggle base slot if not already present
+        if(!availability.has(slot.startUTC)) server.toggleAvailability(doctorId, slot.startUTC);
+        const keys = [];
+        for(let i=1;i<=Math.max(1,parseInt(count||1,10));i++){
+          const next = slot.start.plus({days: type==='daily'? i: i*7});
+          keys.push(next.toUTC().toISO());
+        }
+        server.bulkSetAvailability(doctorId, keys, true);
+        showToast('Recurring availability added ('+type+' x'+count+')');
+        setRecurrence({visible:false,slot:null,type:'daily',count:3});
+      }
+      function cancelRecurrence(){ setRecurrence({visible:false,slot:null,type:'daily',count:3}); }
+
+      function cancelAppt(id){
+        server.cancelAppointment(doctorId,id);
+        showToast('Appointment cancelled');
+      }
+
+      return e('div',{ },
+        e('div',{className:'controls'},
+          e('div',null, e('strong',null,'Doctor timezone: ')),
+          e('select',{className:'tz-select',value:tz,onChange:(ev)=>setTz(ev.target.value)},
+            e('option',{value:tz},tz),
+            e('option',{value:'UTC'},'UTC'),
+            e('option',{value:'America/Los_Angeles'},'America/Los_Angeles'),
+            e('option',{value:'Europe/London'},'Europe/London'),
+            e('option',{value:'Asia/Kolkata'},'Asia/Kolkata')
+          ),
+          e('div',null,
+            e('button',{onClick:()=>setViewMode('day')},'Day'),
+            e('button',{onClick:()=>setViewMode('week'), style:{marginLeft:6}},'Week')
+          ),
+          e('div', {style:{marginLeft:'auto',color:'var(--muted)'}}, day)
+        ),
+        e('h2',null,'Doctor Dashboard (modify availability)'),
+        e('div',{className:'legend'},
+          e('div',{className:'item'}, e('div',{className:'pill',style:{background:'#10b981'}}), e('div',null,'Available')),
+          e('div',{className:'item'}, e('div',{className:'pill',style:{background:'#ef4444'}}), e('div',null,'Booked')),
+          e('div',{className:'item'}, e('div',{className:'pill',style:{background:'#64748b'}}), e('div',null,'Blocked'))
+        ),
+        e('div',{style:{marginTop:8}},
+          recurrence.visible? e('div',{style:{marginBottom:8,padding:8,background:'#07102a',border:'1px solid rgba(255,255,255,0.03)',borderRadius:6}},
+            e('div',null, e('strong',null,'Add Recurrence for: '), recurrence.slot? recurrence.slot.label : ''),
+            e('div',{style:{marginTop:6,display:'flex',gap:6,alignItems:'center'}},
+              e('label',null,'Type:'),
+              e('select',{value:recurrence.type,onChange:(ev)=>setRecurrence(r=>({...r,type:ev.target.value}))}, e('option',{value:'daily'},'Daily'), e('option',{value:'weekly'},'Weekly')),
+              e('label',null,'Count:'),
+              e('input',{type:'number',value:recurrence.count,min:1,style:{width:64},onChange:(ev)=>setRecurrence(r=>({...r,count:ev.target.value}))}),
+              e('button',{onClick:applyRecurrence},'Apply'), e('button',{onClick:cancelRecurrence, style:{marginLeft:6}},'Cancel')
+            )
+          ): null,
+          slots.map(s=>{
+            const isAvail = availability.has(s.startUTC);
+            const appt = appointments.find(a=>a.slotKey===s.startUTC && a.status!=='cancelled');
+            const cls = appt? 'slot booked': isAvail ? 'slot available' : 'slot blocked';
+            return e('div',{key:s.startUTC, className:cls, style:{display:'flex',justifyContent:'space-between',alignItems:'center'}},
+              e('div',{className:'time'}, s.label),
+              e('div',null,
+                appt? e('div',null, e('span',null,'Booked by '+appt.patientId+' '), e('button',{onClick:()=>cancelAppt(appt.id),'style':{marginLeft:8}},'Cancel')):
+                e('button',{onClick:()=>toggleSlot(s)}, isAvail? 'Unset available':'Set available')
+              )
+            );
+          })
+        )
+      );
+    }
+
+    // PatientPanel Component
+    function PatientPanel({doctorId,patientId}){
+      const [tz,setTz] = React.useState(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+      const [day,setDay] = React.useState(DateTime.now().setZone(tz).toISODate());
+      const [viewMode,setViewMode] = React.useState('day');
+      const [slots,setSlots] = React.useState(()=>createDaySlots(day,tz));
+      const [availability,setAvailability] = React.useState(new Set());
+      const [appointments,setAppointments] = React.useState([]);
+      const [pendingHolds,setPendingHolds] = React.useState({});
+
+      React.useEffect(()=>{ if(viewMode==='day') setSlots(createDaySlots(day,tz)); else setSlots(createWeekSlots(day,tz)); },[day,tz,viewMode]);
+
+      React.useEffect(()=>{
+        server._ensureDoctor(doctorId);
+        setAvailability(new Set(server.doctors[doctorId].availability));
+        setAppointments([...server.doctors[doctorId].appointments]);
+        const unsub = server.subscribe(doctorId,(evt,payload)=>{
+          if(evt==='availability.updated') setAvailability(new Set(payload.availability));
+          if(evt==='appointment.created') setAppointments(prev=>[...prev.filter(x=>x.id!==payload.id),payload]);
+          if(evt==='appointment.cancelled') setAppointments(prev=>prev.map(x=>x.id===payload.id?payload:x));
+          if(evt==='hold.expired'){
+            const {holdId,slotKey} = payload;
+            setPendingHolds(ph=>{ const copy={...ph}; delete copy[holdId]; return copy; });
+            showToast('Hold expired for '+DateTime.fromISO(slotKey).toUTC().toFormat('HH:mm'));
+          }
+        });
+        return ()=>unsub();
+      },[doctorId]);
+
+      async function bookSlot(s){
+        const confirmed = window.confirm('Book slot at '+s.label+' ('+tz+')?');
+        if(!confirmed) return;
+        // optimistic UI: show pending
+        const pendingId = 'P'+Math.random().toString(36).slice(2,8);
+        setAppointments(prev=>[...prev,{id:pendingId,doctorId,patientId,slotKey:s.startUTC,status:'pending'}]);
+        // create hold
+        const hold = server.createHold(doctorId,s.startUTC,60_000);
+        if(!hold.ok){
+          // immediate rejection
+          setAppointments(prev=>prev.filter(a=>a.id!==pendingId));
+          showToast('Slot not available: '+hold.reason);
+          return;
+        }
+        setPendingHolds(ph=>({...ph,[hold.holdId]:s.startUTC}));
+        // now request appointment
+        const res = await server.createAppointment({doctorId,patientId,slotKey:s.startUTC});
+        if(res.ok){
+          // replace pending with confirmed
+          setAppointments(prev=>[...prev.filter(x=>x.id!==pendingId),res.appointment]);
+          showToast('Booking confirmed');
+          server.releaseHold(hold.holdId);
+          setPendingHolds(ph=>{ const c={...ph}; delete c[hold.holdId]; return c; });
+        } else {
+          // conflict -> remove pending, show conflict and alternatives
+          setAppointments(prev=>prev.filter(x=>x.id!==pendingId));
+          server.releaseHold(hold.holdId);
+          setPendingHolds(ph=>{ const c={...ph}; delete c[hold.holdId]; return c; });
+          if(res.code==='conflict'){
+            showToast('Conflict: slot already booked');
+          } else if(res.code==='unavailable'){
+            showToast('Unavailable: doctor removed availability');
+          } else showToast('Booking failed');
+        }
+      }
+
+      return e('div',null,
+        e('div',{className:'controls'},
+          e('div',null, e('strong',null,'Patient timezone: ')),
+          e('select',{className:'tz-select',value:tz,onChange:(ev)=>setTz(ev.target.value)},
+            e('option',{value:tz},tz),
+            e('option',{value:'UTC'},'UTC'),
+            e('option',{value:'America/Los_Angeles'},'America/Los_Angeles'),
+            e('option',{value:'Europe/London'},'Europe/London'),
+            e('option',{value:'Asia/Kolkata'},'Asia/Kolkata')
+          ),
+          e('div',null,
+            e('button',{onClick:()=>setViewMode('day')},'Day'),
+            e('button',{onClick:()=>setViewMode('week'), style:{marginLeft:6}},'Week')
+          ),
+          e('div',{style:{marginLeft:'auto',color:'var(--muted)'}}, day)
+        ),
+        e('h2',null,'Patient Booking (only available slots)'),
+        e('div',{style:{marginTop:8}},
+          slots.map(s=>{
+            const isAvail = availability.has(s.startUTC);
+            const appt = appointments.find(a=>a.slotKey===s.startUTC && a.status!=='cancelled');
+            const isPending = appointments.find(a=>a.slotKey===s.startUTC && a.status==='pending');
+            if(!isAvail && !appt && !isPending) return null; // hide unavailable
+
+            const cls = appt? 'slot booked' : isPending ? 'slot booked' : 'slot available';
+            return e('div',{key:s.startUTC, className:cls, style:{display:'flex',justifyContent:'space-between',alignItems:'center'}},
+              e('div',{className:'time'}, s.label+' ('+DateTime.fromISO(s.startUTC).setZone(tz).toFormat('HH:mm')+')'),
+              e('div',null,
+                appt? e('div',null, e('span',null, appt.patientId===patientId ? 'Your booking' : 'Booked')):
+                isPending? e('div',null,'Pending...'):
+                e('button',{className:'primary',onClick:()=>bookSlot(s)},'Book')
+              )
+            );
+          })
+        )
+      );
+    }
+
+    // App mount
+    ReactDOM.createRoot(document.getElementById('doctor-root')).render(e(DoctorPanel,{doctorId:'D1'}));
+    ReactDOM.createRoot(document.getElementById('patient-root')).render(e(PatientPanel,{doctorId:'D1',patientId:'P100'}));
+
+    // seed some availability for demo
+    (function seed(){
+      const day = DateTime.now().toISODate();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      const slots = createDaySlots(day,tz);
+      // make 9:00-12:00 available
+      const start = slots.find(s=>DateTime.fromISO(s.startUTC).toFormat('HH:mm')==='09:00');
+      const idx = slots.indexOf(start);
+      for(let i=idx;i<idx+6;i++) server._ensureDoctor('D1') && server.doctors['D1'].availability.add(slots[i].startUTC);
+      server._emit('D1','availability.updated',{availability:Array.from(server.doctors['D1'].availability)});
+    })();
+    // Simple test runner: programmatically add an availability and attempt booking
+    function runTests(){
+      const day = DateTime.now().toISODate();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      const slots = createDaySlots(day,tz);
+      const target = slots.find(s=>DateTime.fromISO(s.startUTC).toFormat('HH:mm')==='14:00');
+      if(!target) { showToast('Test failed: no 14:00 slot'); return; }
+      // ensure not available first
+      server._ensureDoctor('D1');
+      server.doctors['D1'].availability.delete(target.startUTC);
+      server._emit('D1','availability.updated',{availability:Array.from(server.doctors['D1'].availability)});
+      // Add availability for target
+      server.toggleAvailability('D1', target.startUTC);
+      showToast('Test: availability added for 14:00');
+      // Patient attempts booking
+      server.createAppointment({doctorId:'D1',patientId:'P100',slotKey:target.startUTC}).then(res=>{
+        if(res.ok){ showToast('Test passed: booking confirmed'); console.log('TEST OK',res.appointment); }
+        else{ showToast('Test failed: booking error '+res.code); console.error('TEST FAIL',res); }
+      });
+    }
+    document.getElementById('run-tests').addEventListener('click', runTests);
+
+  })();
+  </script>
+</body>
+</html>

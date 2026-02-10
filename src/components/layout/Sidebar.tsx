@@ -70,6 +70,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
     user && item.roles.includes(user.role)
   );
 
+  React.useEffect(() => {
+    // TEMP LOG - remove after debugging
+    console.log('Sidebar debug - user:', user, 'filteredNavItems:', filteredNavItems, 'location:', location.pathname);
+  }, [user, filteredNavItems, location.pathname]);
+
   const isActive = (path: string) => {
     if (path === `/${user?.role}`) {
       return location.pathname === path;

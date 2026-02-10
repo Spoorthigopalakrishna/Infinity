@@ -98,7 +98,7 @@ export const userService = {
       if (savedProfile) {
         return JSON.parse(savedProfile);
       }
-      // Return empty profile for new users
+      // Return empty profile for new users (with extended fields)
       return {
         id: '1',
         userId,
@@ -113,6 +113,26 @@ export const userService = {
           phone: '',
           relationship: '',
         },
+        pastIllnesses: [],
+        chronicDiseases: [],
+        surgicalHistory: [],
+        familyHistory: [],
+        medications: [],
+        doctorNotes: [],
+        diagnosis: [],
+        symptoms: [],
+        vitals: {},
+        treatmentPlans: [],
+        labReports: [],
+        imagingReports: [],
+        prescriptions: [],
+        hospitalizations: [],
+        immunizations: [],
+        lifestyle: {},
+        consentForms: [],
+        insurance: {},
+        accessLogs: [],
+        updateHistory: [],
       };
     }
   },

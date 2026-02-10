@@ -77,6 +77,7 @@ const SignupPage: React.FC = () => {
                 password: data.password,
                 role: data.role,
             });
+            // authRegister handles navigation, so loading state will remain during redirect
         } catch (error) {
             const errorMsg = error instanceof Error ? error.message : 'Registration failed';
             toast.error(errorMsg);

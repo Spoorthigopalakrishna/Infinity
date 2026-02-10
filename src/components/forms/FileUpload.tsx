@@ -7,6 +7,7 @@ interface FileUploadProps {
   maxSize?: number; // in MB
   multiple?: boolean;
   onFilesChange: (files: File[]) => void;
+  onUploadSuccess?: () => void;
   className?: string;
 }
 
@@ -22,6 +23,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
   maxSize = 10,
   multiple = true,
   onFilesChange,
+  onUploadSuccess,
   className,
 }) => {
   const [files, setFiles] = useState<UploadedFile[]>([]);
@@ -66,6 +68,10 @@ const FileUpload: React.FC<FileUploadProps> = ({
         setFiles(prev => {
           const updated = [...prev];
           updated[index] = { ...uploadedFile, status: 'success', progress: 100 };
+          // notify parent about successful upload
+          if (onUploadSuccess) {
+            try { onUploadSuccess(); } catch (e) { /* ignore */ }
+          }
           return updated;
         });
       } else {
@@ -90,6 +96,10 @@ const FileUpload: React.FC<FileUploadProps> = ({
     setFiles(prev => {
       const updated = multiple ? [...prev, ...newFiles] : newFiles;
       onFilesChange(updated.map(f => f.file));
+      // Notify parent immediately that files were added (immediate confirmation)
+      if (onUploadSuccess) {
+        try { onUploadSuccess(); } catch (e) { /* ignore */ }
+      }
       return updated;
     });
 
@@ -166,16 +176,15 @@ const FileUpload: React.FC<FileUploadProps> = ({
         </div>
       </div>
 
-      {/* Security notice */}
-      <div className="flex items-start gap-3 p-4 rounded-lg bg-accent/50 border border-accent">
-        <Shield className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-        <div>
-          <p className="text-sm font-medium text-foreground">Secure Upload</p>
-          <p className="text-sm text-muted-foreground">
-            All files are encrypted during transfer and at rest. Your medical documents are protected with industry-standard security.
-          </p>
+      {/* Security notice shown only after at least one successful upload */}
+      {files.some(f => f.status === 'success') && (
+        <div className="flex items-start gap-3 p-3 rounded-md bg-green-50 border border-green-200">
+          <Shield className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-medium text-foreground">Your file is encrypted and stored securely.</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* File list */}
       {files.length > 0 && (

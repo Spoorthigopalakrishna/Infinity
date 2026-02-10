@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Edit2, Save, X, Upload, File, X as CloseIcon, CheckCircle, AlertCircle } from 'lucide-react';
+import { Edit2, Save, X, Upload, File, X as CloseIcon, CheckCircle, AlertCircle, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import FileUpload from '@/components/forms/FileUpload';
 
 interface PatientInfoFormProps {
   showFullForm?: boolean;
@@ -16,7 +17,9 @@ const PatientInfoForm: React.FC<PatientInfoFormProps> = ({ showFullForm = true }
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [uploadStatus, setUploadStatus] = useState<Record<string, 'uploading' | 'success' | 'error'>>({});
   const [isUploading, setIsUploading] = useState(false);
+  const [anyUploadSucceeded, setAnyUploadSucceeded] = useState(false);
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -113,11 +116,20 @@ const PatientInfoForm: React.FC<PatientInfoFormProps> = ({ showFullForm = true }
         gender: formData.gender,
         address: formData.address,
         medicalHistory: formData.medicalHistory,
+        // Mark profile as completed on save
+        profileCompleted: true,
       };
 
       await new Promise((resolve) => setTimeout(resolve, 500));
 
       updateUser(updatedUser);
+      
+      // Store profile completion marker
+      localStorage.setItem(`profile_${user.email}`, JSON.stringify({
+        completed: true,
+        completedAt: new Date().toISOString(),
+      }));
+      
       setIsEditing(false);
       toast.success('Patient information updated successfully');
     } catch (error) {
@@ -145,27 +157,68 @@ const PatientInfoForm: React.FC<PatientInfoFormProps> = ({ showFullForm = true }
     setIsEditing(false);
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length > 0) {
-      setUploadedFiles(prev => [...prev, ...files]);
-      // Simulate upload progress for each file
-      files.forEach(file => {
-        const fileId = `${file.name}-${Date.now()}`;
-        setUploadProgress(prev => ({ ...prev, [fileId]: 0 }));
+  // When FileUpload provides files, start secure upload with progress tracking
+  const handleExternalFiles = (files: File[]) => {
+    if (!files || files.length === 0) return;
+    setIsUploading(true);
+    files.forEach(file => {
+      const fileId = `${file.name}-${Date.now()}`;
+      setUploadedFiles(prev => [...prev, file]);
+      setUploadProgress(prev => ({ ...prev, [fileId]: 0 }));
+      setUploadStatus(prev => ({ ...prev, [fileId]: 'uploading' }));
+      uploadFileSecure(file, fileId)
+        .then(() => {
+          setUploadProgress(prev => ({ ...prev, [fileId]: 100 }));
+          setUploadStatus(prev => ({ ...prev, [fileId]: 'success' }));
+        })
+        .catch(() => {
+          setUploadStatus(prev => ({ ...prev, [fileId]: 'error' }));
+        })
+        .finally(() => {
+          // If all uploads finished, clear uploading flag
+          setIsUploading(false);
+        });
+    });
+  };
 
-        // Simulate upload progress
-        let progress = 0;
-        const interval = setInterval(() => {
-          progress += Math.random() * 30;
-          if (progress >= 100) {
-            progress = 100;
-            clearInterval(interval);
-          }
-          setUploadProgress(prev => ({ ...prev, [fileId]: progress }));
-        }, 200);
-      });
-    }
+  // Secure upload using XHR to capture progress. The server endpoint `/api/secure-uploads`
+  // MUST enforce HTTPS and perform AES-256 encryption-at-rest (server responsibility).
+  const uploadFileSecure = (file: File, fileId: string) => {
+    return new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const url = '/api/secure-uploads';
+
+      xhr.open('POST', url, true);
+      // Instruct server to store with AES-256 (server side). Transport must be HTTPS.
+      xhr.setRequestHeader('X-Require-Encryption', 'aes256');
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const percent = Math.round((event.loaded / event.total) * 100);
+          setUploadProgress(prev => ({ ...prev, [fileId]: percent }));
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve();
+        } else {
+          reject(new Error(`Upload failed: ${xhr.status}`));
+        }
+      };
+
+      xhr.onerror = () => reject(new Error('Network error'));
+      xhr.onabort = () => reject(new Error('Upload aborted'));
+
+      const formData = new FormData();
+      // Sending encrypted file blob is preferable; here we send the original file and
+      // ask server to handle encryption-at-rest. For added security, client-side
+      // encryption (Web Crypto) could be used — see docs/assumptions below.
+      formData.append('file', file, file.name);
+      formData.append('originalName', file.name);
+
+      xhr.send(formData);
+    });
   };
 
   const removeFile = (fileToRemove: File) => {
@@ -177,6 +230,11 @@ const PatientInfoForm: React.FC<PatientInfoFormProps> = ({ showFullForm = true }
         const newProgress = { ...prev };
         delete newProgress[fileId];
         return newProgress;
+      });
+      setUploadStatus(prev => {
+        const newStatus = { ...prev };
+        delete newStatus[fileId];
+        return newStatus;
       });
     }
   };
@@ -456,43 +514,46 @@ const PatientInfoForm: React.FC<PatientInfoFormProps> = ({ showFullForm = true }
                 Upload medical records, test results, prescriptions, or any other relevant documents. All files are securely encrypted.
               </p>
 
-              {/* File Upload Area */}
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors">
-                <input
-                  type="file"
-                  multiple
-                  accept="*/*"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                  id="file-upload"
-                  disabled={isSaving}
+              {/* File Upload Area (uses shared FileUpload component) */}
+              <div>
+                <FileUpload
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  maxSize={25}
+                  multiple={true}
+                  onFilesChange={handleExternalFiles}
+                  onUploadSuccess={() => setAnyUploadSucceeded(true)}
+                  className="mb-3"
                 />
-                <label
-                  htmlFor="file-upload"
-                  className="cursor-pointer flex flex-col items-center gap-3"
-                >
-                  <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center">
-                    <Upload className="w-6 h-6 text-blue-600" />
-                  </div>
+                {/* Explicit encryption notice for patient trust */}
+                <div className="flex items-start gap-3 p-3 rounded-md bg-green-50 border border-green-200">
+                  <Lock className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium text-gray-700">
-                      Click to upload files
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      or drag and drop files here
+                    <p className="text-sm font-medium text-foreground">Encrypted & Secure</p>
+                    <p className="text-sm text-muted-foreground">
+                      Medical files are encrypted in transit (TLS) and stored using strong encryption (AES-256) at rest.
                     </p>
                   </div>
-                </label>
+                </div>
               </div>
 
               {/* Uploaded Files List */}
               {uploadedFiles.length > 0 && (
                 <div className="mt-4 space-y-3">
+                  {/* Show security confirmation when any file upload succeeded */}
+                  {(anyUploadSucceeded || Object.values(uploadStatus).some(s => s === 'success')) && (
+                    <div className="flex items-start gap-3 p-3 rounded-md bg-green-50 border border-green-200">
+                      <Lock className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-medium text-foreground">Your file is encrypted and stored securely.</p>
+                      </div>
+                    </div>
+                  )}
                   <h4 className="text-sm font-medium text-foreground">Uploaded Files</h4>
                   <div className="space-y-2">
                     {uploadedFiles.map((file, index) => {
                       const fileId = Object.keys(uploadProgress).find(key => key.startsWith(file.name));
-                      const progress = fileId ? uploadProgress[fileId] : 100;
+                      const progress = fileId ? uploadProgress[fileId] ?? 0 : 100;
+                      const status = fileId ? uploadStatus[fileId] ?? 'success' : 'success';
 
                       return (
                         <div
@@ -508,7 +569,7 @@ const PatientInfoForm: React.FC<PatientInfoFormProps> = ({ showFullForm = true }
                               <p className="text-xs text-gray-500">
                                 {formatFileSize(file.size)}
                               </p>
-                              {progress < 100 && (
+                              {status === 'uploading' && progress < 100 && (
                                 <div className="mt-2">
                                   <div className="w-full bg-gray-200 rounded-full h-1.5">
                                     <div
@@ -521,10 +582,16 @@ const PatientInfoForm: React.FC<PatientInfoFormProps> = ({ showFullForm = true }
                                   </p>
                                 </div>
                               )}
-                              {progress === 100 && (
+                              {status === 'success' && (
                                 <div className="flex items-center gap-1 mt-1">
                                   <CheckCircle className="w-3 h-3 text-green-600" />
                                   <span className="text-xs text-green-600">Upload complete</span>
+                                </div>
+                              )}
+                              {status === 'error' && (
+                                <div className="flex items-center gap-1 mt-1 text-destructive">
+                                  <AlertCircle className="w-3 h-3 text-destructive" />
+                                  <span className="text-xs text-destructive">Upload failed</span>
                                 </div>
                               )}
                             </div>

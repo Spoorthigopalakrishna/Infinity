@@ -62,6 +62,8 @@ export interface Patient {
   lastName: string;
   dateOfBirth: string;
   gender: 'male' | 'female' | 'other';
+  phone?: string;
+  lastVisit?: string;
   bloodType?: string;
   allergies?: string[];
   emergencyContact?: {
@@ -69,6 +71,37 @@ export interface Patient {
     phone: string;
     relationship: string;
   };
+  // Extended fields for dashboard
+  pastIllnesses?: string[];
+  chronicDiseases?: string[];
+  surgicalHistory?: string[];
+  familyHistory?: string[];
+  medications?: Array<{
+    name: string;
+    dosage?: string;
+    duration?: string;
+    ongoing?: boolean;
+  }>;
+  doctorNotes?: string[];
+  diagnosis?: string[];
+  symptoms?: string[];
+  vitals?: {
+    bp?: string;
+    pulse?: string;
+    temperature?: string;
+    weight?: string;
+  };
+  treatmentPlans?: Array<{ title: string; details?: string; duration?: string }>;
+  labReports?: Array<{ id: string; name: string; date?: string; url?: string }>;
+  imagingReports?: Array<{ id: string; name: string; date?: string; url?: string }>;
+  prescriptions?: Array<{ id: string; medicine: string; dosage?: string; duration?: string; refillHistory?: string[] }>;
+  hospitalizations?: Array<{ id: string; admissionDate?: string; dischargeDate?: string; hospital?: string; procedures?: string[]; dischargeSummary?: string }>;
+  immunizations?: Array<{ id: string; name: string; date?: string; batch?: string }>;
+  lifestyle?: { smoking?: string; alcohol?: string; diet?: string; exercise?: string };
+  consentForms?: Array<{ id: string; name: string; signedAt?: string; url?: string }>;
+  insurance?: { provider?: string; policyId?: string; coverage?: string };
+  accessLogs?: Array<{ time: string; activity: string }>;
+  updateHistory?: Array<{ time: string; activity: string; by?: string }>;
 }
 
 export interface Appointment {

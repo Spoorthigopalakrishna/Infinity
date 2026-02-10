@@ -17,7 +17,6 @@ import PatientDashboardLayout from "@/components/layout/PatientDashboardLayout";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "@/pages/SignupPage";
 import RegisterPage from "@/pages/RegisterPage";
-import PatientProfileCompletionPage from "@/pages/PatientProfileCompletionPage";
 
 // Admin pages
 import AdminDashboard from "@/pages/admin/AdminDashboard";
@@ -28,10 +27,10 @@ import AdminProfilePage from "@/pages/admin/AdminProfilePage";
 import DoctorDashboard from "@/pages/doctor/DoctorDashboard";
 import DoctorSchedulePage from "@/pages/doctor/DoctorSchedulePage";
 import DoctorPatientsPage from "@/pages/doctor/DoctorPatientsPage";
+import PatientEditPage from "@/pages/doctor/PatientEditPage";
 import DoctorAppointmentsPage from "@/pages/doctor/DoctorAppointmentsPage";
 import DoctorRecordsPage from "@/pages/doctor/DoctorRecordsPage";
 import DoctorProfilePage from "@/pages/doctor/DoctorProfilePage";
-import DoctorQueuePage from "@/pages/doctor/DoctorQueuePage";
 
 // Staff pages
 import StaffDashboard from "@/pages/staff/StaffDashboard";
@@ -41,12 +40,13 @@ import PatientQueuePage from "@/pages/staff/PatientQueuePage";
 
 // Patient pages
 import PatientDashboard from "@/pages/patient/PatientDashboard";
+import InteractiveCalendarDemoPage from '@/pages/InteractiveCalendarDemo';
 import PatientAppointmentsPage from "@/pages/patient/PatientAppointmentsPage";
 import BookAppointmentPage from "@/pages/patient/BookAppointmentPage";
-import PatientFormPage from "@/pages/patient/PatientFormPage";
 import PatientProfilePage from "@/pages/patient/PatientProfilePage";
 import PatientRecordsPage from "@/pages/patient/PatientRecordsPage";
 import PatientMedicalRecordsPage from "@/pages/patient/PatientMedicalRecordsPage";
+import PatientProfileCompletionPage from "@/pages/PatientProfileCompletionPage";
 
 import NotFound from "./pages/NotFound";
 
@@ -87,7 +87,6 @@ const App = () => (
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/complete-profile" element={<PatientProfileCompletionPage />} />
 
               {/* ==================== Admin Dashboard Routes ==================== */}
               {/* 
@@ -133,9 +132,9 @@ const App = () => (
                 <Route index element={<DoctorDashboard />} />
                 <Route path="schedule" element={<DoctorSchedulePage />} />
                 <Route path="patients" element={<DoctorPatientsPage />} />
+                <Route path="patients/:id/edit" element={<PatientEditPage />} />
                 <Route path="appointments" element={<DoctorAppointmentsPage />} />
                 <Route path="records" element={<DoctorRecordsPage />} />
-                <Route path="queue" element={<DoctorQueuePage />} />
                 <Route path="profile" element={<DoctorProfilePage />} />
               </Route>
 
@@ -176,14 +175,17 @@ const App = () => (
                   </ProtectedRoute>
                 }
               >
+                <Route path="interactive-calendar" element={<InteractiveCalendarDemoPage />} />
                 <Route index element={<PatientDashboard />} />
                 <Route path="appointments" element={<PatientAppointmentsPage />} />
                 <Route path="appointments/book" element={<BookAppointmentPage />} />
-                <Route path="form" element={<PatientFormPage />} />
                 <Route path="records" element={<PatientRecordsPage />} />
                 <Route path="medical-records" element={<PatientMedicalRecordsPage />} />
                 <Route path="profile" element={<PatientProfilePage />} />
               </Route>
+
+              {/* ==================== Patient Profile Completion Route ==================== */}
+              <Route path="/complete-profile" element={<PatientProfileCompletionPage />} />
 
               {/* ==================== Catch-all Route ==================== */}
               <Route path="*" element={<NotFound />} />

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import CategoryTabs from '@/components/patient/CategoryTabs';
 import { cn } from '@/lib/utils';
 
 /**
@@ -21,6 +22,45 @@ const PatientDashboardLayout: React.FC = () => {
 
   const toggleMobileSidebar = () => {
     setIsMobileSidebarOpen(!isMobileSidebarOpen);
+  };
+
+  // Derive active category from current route
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const categories = useMemo(
+    () => [
+      { id: 'dashboard', label: 'Dashboard', path: '/patient' },
+      { id: 'appointments', label: 'Appointments', path: '/patient/appointments' },
+      { id: 'book', label: 'Book Appointments', path: '/patient/appointments/book' },
+      { id: 'records', label: 'Records', path: '/patient/records' },
+      { id: 'medical-records', label: 'Medical Records', path: '/patient/medical-records' },
+    ],
+    []
+  );
+
+  const getActiveFromPath = (pathname: string) => {
+    if (pathname.startsWith('/patient/appointments/book')) return 'book';
+    if (pathname.startsWith('/patient/appointments')) return 'appointments';
+    if (pathname.startsWith('/patient/records')) return 'records';
+    if (pathname.startsWith('/patient/medical-records')) return 'medical-records';
+    if (pathname.startsWith('/patient/profile')) return 'profile';
+    return 'dashboard';
+  };
+
+  const [activeCategory, setActiveCategory] = useState<string>(getActiveFromPath(location.pathname));
+
+  // Keep active category in sync with route changes
+  React.useEffect(() => {
+    const current = getActiveFromPath(location.pathname);
+    setActiveCategory(current);
+  }, [location.pathname]);
+
+  const handleCategoryChange = (id: string) => {
+    const cat = categories.find(c => c.id === id);
+    if (cat) {
+      navigate(cat.path);
+    }
   };
 
   return (
@@ -61,6 +101,11 @@ const PatientDashboardLayout: React.FC = () => {
         />
         <main className="pt-16 min-h-screen">
           <div className="p-4 md:p-6 lg:p-8">
+            {/* Persistent patient area category tabs */}
+            <div className="mb-4">
+              <CategoryTabs value={activeCategory} onChange={handleCategoryChange} categories={categories} />
+            </div>
+
             <Outlet />
           </div>
         </main>

@@ -19,88 +19,82 @@ export const authService = {
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
     console.log('authService.login called with:', credentials);
     
-    // Always use frontend mode for now - log any API attempt but don't wait
-    const storedUser = this.getStoredUser();
-    let userId = storedUser?.id;
-    let storedRole: UserRole | null = null;
-    
-    // Check if we have a stored user with this email
-    if (storedUser && storedUser.email === credentials.email) {
-      storedRole = storedUser.role;
-    } else {
-      // Check if we have a persistent record for this email
-      const persistentIds = localStorage.getItem('user_ids') ? JSON.parse(localStorage.getItem('user_ids')!) : {};
-      const persistentRoles = localStorage.getItem('user_roles') ? JSON.parse(localStorage.getItem('user_roles')!) : {};
+    try {
+      const response = await api.post<AuthResponse>('/auth/login', credentials);
+      console.log('authService.login API response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.log('authService.login API failed, using mock response:', error);
       
-      if (persistentIds[credentials.email]) {
-        userId = persistentIds[credentials.email];
-        storedRole = persistentRoles[credentials.email];
+      // Check if this is an admin email - admins can login without signup
+      const isAdmin = this.isAdminEmail(credentials.email);
+      
+      if (isAdmin) {
+        console.log('Admin login detected for:', credentials.email);
+        const userId = `user_${credentials.email.replace(/[^a-zA-Z0-9]/g, '_')}`;
+        const user: User = {
+          id: userId,
+          email: credentials.email,
+          firstName: 'Admin',
+          lastName: '',
+          role: 'admin',
+          createdAt: new Date().toISOString(),
+        };
+        const token = btoa(JSON.stringify({ userId: user.id, role: user.role, exp: Date.now() + 30 * 60 * 1000 }));
+        console.log('Admin login successful:', { user, tokenLength: token.length });
+        return { token, user };
       }
+      
+      // Get registered users - non-admin users can only login if they've signed up
+      const registeredUsers = localStorage.getItem('registered_users') ? JSON.parse(localStorage.getItem('registered_users')!) : {};
+      
+      // Check if user exists in registered users
+      if (!registeredUsers[credentials.email]) {
+        console.log('User not found in registered users:', credentials.email);
+        throw new Error('No account found for this email. Please sign up first.');
+      }
+      
+      // Get user data from registered users
+      const userData = registeredUsers[credentials.email];
+      
+      // Verify role matches if provided
+      if (credentials.role && credentials.role !== userData.role) {
+        console.log('Role mismatch for user:', credentials.email, 'Expected:', userData.role, 'Got:', credentials.role);
+        throw new Error('ROLE_MISMATCH');
+      }
+      
+      const user: User = {
+        ...userData,
+        createdAt: userData.createdAt || new Date().toISOString(),
+      };
+      
+      const token = btoa(JSON.stringify({ userId: user.id, role: user.role, exp: Date.now() + 30 * 60 * 1000 }));
+      console.log('Login successful:', { user, tokenLength: token.length });
+      return { token, user };
     }
-
-    // Determine role based on provided credentials or predefined admin emails
-    let role: UserRole;
-    
-    // If role is provided in credentials, use it (this is the case for admin login)
-    if (credentials.role) {
-      role = credentials.role;
-      console.log('Using role from credentials:', role);
-    } else if (ADMIN_EMAILS.includes(credentials.email.toLowerCase())) {
-      role = 'admin';
-      console.log('Detected admin email, setting role to admin');
-    } else if (storedRole) {
-      role = storedRole;
-      console.log('Using stored role:', role);
-    } else {
-      // Default to patient role if not found
-      role = 'patient';
-      console.log('Using default role: patient');
-    }
-
-    // Generate user ID if new user
-    if (!userId) {
-      userId = `user_${credentials.email.replace(/[^a-zA-Z0-9]/g, '_')}`;
-      const persistentIds = localStorage.getItem('user_ids') ? JSON.parse(localStorage.getItem('user_ids')!) : {};
-      const persistentRoles = localStorage.getItem('user_roles') ? JSON.parse(localStorage.getItem('user_roles')!) : {};
-      persistentIds[credentials.email] = userId;
-      persistentRoles[credentials.email] = role;
-      localStorage.setItem('user_ids', JSON.stringify(persistentIds));
-      localStorage.setItem('user_roles', JSON.stringify(persistentRoles));
-      console.log('Created new user:', userId);
-    }
-
-    const user: User = {
-      id: userId,
-      email: credentials.email,
-      firstName: credentials.email.split('@')[0],
-      lastName: '',
-      role: role,
-      createdAt: new Date().toISOString(),
-    };
-    const token = btoa(JSON.stringify({ userId: user.id, role: user.role, exp: Date.now() + 30 * 60 * 1000 }));
-    console.log('Login successful:', { user, tokenLength: token.length });
-    return { token, user };
   },
 
   async register(data: RegisterData): Promise<AuthResponse> {
     try {
+      console.log('authService.register called with:', data);
       const response = await api.post<AuthResponse>('/auth/register', data);
+      console.log('authService.register API response:', response.data);
       return response.data;
-    } catch {
-      // Mock response for demo - use consistent ID based on email and store role
-      const persistentIds = localStorage.getItem('user_ids') ? JSON.parse(localStorage.getItem('user_ids')!) : {};
-      const persistentRoles = localStorage.getItem('user_roles') ? JSON.parse(localStorage.getItem('user_roles')!) : {};
-      let userId = persistentIds[data.email];
+    } catch (error) {
+      console.log('authService.register API failed, using mock response:', error);
       
-      // If no ID exists, create one and store it with role
-      if (!userId) {
-        userId = `user_${data.email.replace(/[^a-zA-Z0-9]/g, '_')}`;
-        persistentIds[data.email] = userId;
-        persistentRoles[data.email] = data.role;
-        localStorage.setItem('user_ids', JSON.stringify(persistentIds));
-        localStorage.setItem('user_roles', JSON.stringify(persistentRoles));
+      // Create user ID
+      const userId = `user_${data.email.replace(/[^a-zA-Z0-9]/g, '_')}`;
+      
+      // Store user in registered_users
+      const registeredUsers = localStorage.getItem('registered_users') ? JSON.parse(localStorage.getItem('registered_users')!) : {};
+      
+      // Check if user already registered
+      if (registeredUsers[data.email]) {
+        console.log('User already registered:', data.email);
+        throw new Error('An account with this email already exists. Please sign in instead.');
       }
-
+      
       const user: User = {
         id: userId,
         email: data.email,
@@ -110,7 +104,13 @@ export const authService = {
         phone: data.phone,
         createdAt: new Date().toISOString(),
       };
+      
+      // Store the registered user
+      registeredUsers[data.email] = user;
+      localStorage.setItem('registered_users', JSON.stringify(registeredUsers));
+      
       const token = btoa(JSON.stringify({ userId: user.id, role: user.role, exp: Date.now() + 30 * 60 * 1000 }));
+      console.log('Registration successful:', { userId, email: data.email, role: data.role });
       return { token, user };
     }
   },
