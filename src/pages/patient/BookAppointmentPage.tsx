@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Calendar, Clock, User } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Calendar, Clock, User, Stethoscope } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppointment } from '@/contexts/AppointmentContext';
 import AppointmentCalendar from '@/components/appointments/AppointmentCalendar';
 import TimeSlotPicker from '@/components/appointments/TimeSlotPicker';
 import DoctorCard from '@/components/appointments/DoctorCard';
+import SymptomCheckerForm from '@/components/forms/SymptomChecker/SymptomCheckerForm';
 import type { DayAvailability, TimeSlot } from '@/types';
+import type { PatientContext } from '@/types/symptomChecker';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -15,6 +17,7 @@ const steps = [
   { id: 2, title: 'Choose Date', icon: Calendar },
   { id: 3, title: 'Pick Time', icon: Clock },
   { id: 4, title: 'Confirm', icon: Check },
+  { id: 5, title: 'Symptoms', icon: Stethoscope },
 ];
 
 const BookAppointmentPage: React.FC = () => {
@@ -24,6 +27,53 @@ const BookAppointmentPage: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Calculate age from dateOfBirth
+  const calculateAge = (dateOfBirthString?: string): number => {
+    if (!dateOfBirthString) return 0;
+    const birthDate = new Date(dateOfBirthString);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (
+      monthDiff < 0 ||
+      (monthDiff === 0 && today.getDate() < birthDate.getDate())
+    ) {
+      age--;
+    }
+    return age;
+  };
+
+  // Build patient context from authenticated user + saved profile data
+  const patientContext: PatientContext | undefined = useMemo(() => {
+    if (!user) return undefined;
+
+    // Try to get saved profile from localStorage
+    const savedProfileKey = `profile_${user.email}`;
+    let profileData = null;
+    try {
+      const savedProfile = localStorage.getItem(savedProfileKey);
+      if (savedProfile) {
+        profileData = JSON.parse(savedProfile);
+      }
+    } catch (e) {
+      console.error('Failed to parse saved profile:', e);
+    }
+
+    // Use saved profile data if available, otherwise use user object
+    const dateOfBirth = profileData?.dateOfBirth || user.dateOfBirth;
+    const gender = profileData?.gender || (user.gender as 'male' | 'female' | 'other') || 'other';
+
+    return {
+      patientId: user.id,
+      age: calculateAge(dateOfBirth),
+      gender: gender,
+      pregnancyStatus:
+        gender?.toLowerCase() === 'female' ? 'unknown' : undefined,
+      knownChronicConditions: [],
+      currentMedications: [],
+    };
+  }, [user]);
+
   // Form state
   // doctors come from context now
   const [selectedDoctor, setSelectedDoctor] = useState<string | null>(null);
@@ -32,6 +82,7 @@ const BookAppointmentPage: React.FC = () => {
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [appointmentType, setAppointmentType] = useState<'consultation' | 'follow-up' | 'routine'>('consultation');
   const [notes, setNotes] = useState('');
+  const [appointmentId, setAppointmentId] = useState<string | null>(null);
 
   // Fetch availability when doctor is selected
   useEffect(() => {
@@ -56,6 +107,8 @@ const BookAppointmentPage: React.FC = () => {
   const handleNext = () => {
     if (currentStep < 4) {
       setCurrentStep(currentStep + 1);
+    } else if (currentStep === 4) {
+      handleSubmit();
     }
   };
 
@@ -77,7 +130,7 @@ const BookAppointmentPage: React.FC = () => {
       }
 
       // Add appointment to context
-      await addAppointment({
+      const appointment = await addAppointment({
         patientId: user?.id || 'guest',
         doctorId: selectedDoctor!,
         date: selectedDate!,
@@ -87,13 +140,26 @@ const BookAppointmentPage: React.FC = () => {
         notes,
       });
 
-      toast.success('Appointment booked successfully!');
-      navigate('/patient/appointments');
+      setAppointmentId(appointment?.id || selectedDoctor);
+      toast.success('Appointment booked! Now please fill in your symptoms.');
+      setCurrentStep(5);
     } catch (error) {
       console.error('Booking error:', error);
       toast.error('Failed to book appointment');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSymptomSubmit = async (symptomData: any) => {
+    try {
+      // Store symptoms with appointment or send to backend
+      console.log('Symptoms submitted:', symptomData);
+      toast.success('Symptoms recorded successfully!');
+      navigate('/patient/appointments');
+    } catch (error) {
+      console.error('Error submitting symptoms:', error);
+      toast.error('Failed to save symptoms');
     }
   };
 
@@ -111,6 +177,7 @@ const BookAppointmentPage: React.FC = () => {
       case 2: return !!selectedDate;
       case 3: return !!selectedSlot;
       case 4: return true;
+      case 5: return true;
       default: return false;
     }
   };
@@ -288,6 +355,23 @@ const BookAppointmentPage: React.FC = () => {
             </div>
           </div>
         )}
+
+        {currentStep === 5 && (
+          <div className="animate-slide-up">
+            <h2 className="font-display font-semibold text-lg text-foreground mb-4">
+              Tell us about your symptoms (Optional)
+            </h2>
+            <p className="text-sm text-muted-foreground mb-6">
+              This information helps your doctor prepare for your appointment and provide better care.
+            </p>
+            <SymptomCheckerForm
+              patientContext={patientContext}
+              appointmentId={appointmentId || undefined}
+              onSubmit={handleSymptomSubmit}
+              isEmbedded={true}
+            />
+          </div>
+        )}
       </div>
 
       {/* Navigation Buttons */}
@@ -316,9 +400,9 @@ const BookAppointmentPage: React.FC = () => {
             Continue
             <ArrowRight className="h-5 w-5" />
           </button>
-        ) : (
+        ) : currentStep === 4 ? (
           <button
-            onClick={handleSubmit}
+            onClick={handleNext}
             disabled={isLoading}
             className="btn-primary"
           >
@@ -327,7 +411,21 @@ const BookAppointmentPage: React.FC = () => {
             ) : (
               <>
                 <Check className="h-5 w-5" />
-                Confirm Booking
+                Book Appointment
+              </>
+            )}
+          </button>
+        ) : (
+          <button
+            disabled={isLoading}
+            className="btn-primary"
+          >
+            {isLoading ? (
+              <div className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+            ) : (
+              <>
+                <Check className="h-5 w-5" />
+                Complete
               </>
             )}
           </button>

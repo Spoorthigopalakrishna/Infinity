@@ -142,16 +142,40 @@ export const userService = {
       const response = await api.put<Patient>(`/patients/${userId}`, data);
       return response.data;
     } catch {
+      // Get existing profile from localStorage if available
+      const savedProfile = localStorage.getItem(`patient_profile_${userId}`);
+      let existingProfile = savedProfile ? JSON.parse(savedProfile) : null;
+      
       const updatedProfile: Patient = {
-        id: '1',
+        id: existingProfile?.id || '1',
         userId,
-        firstName: data.firstName || '',
-        lastName: data.lastName || '',
-        dateOfBirth: data.dateOfBirth || '',
-        gender: data.gender || 'male',
-        bloodType: data.bloodType,
-        allergies: data.allergies,
-        emergencyContact: data.emergencyContact,
+        firstName: data.firstName !== undefined ? data.firstName : existingProfile?.firstName || '',
+        lastName: data.lastName !== undefined ? data.lastName : existingProfile?.lastName || '',
+        dateOfBirth: data.dateOfBirth !== undefined ? data.dateOfBirth : existingProfile?.dateOfBirth || '',
+        gender: data.gender !== undefined ? data.gender : existingProfile?.gender || 'male',
+        bloodType: data.bloodType !== undefined ? data.bloodType : existingProfile?.bloodType,
+        allergies: data.allergies !== undefined ? data.allergies : existingProfile?.allergies,
+        emergencyContact: data.emergencyContact !== undefined ? data.emergencyContact : existingProfile?.emergencyContact,
+        consentForms: data.consentForms !== undefined ? data.consentForms : existingProfile?.consentForms || [],
+        pastIllnesses: data.pastIllnesses !== undefined ? data.pastIllnesses : existingProfile?.pastIllnesses || [],
+        chronicDiseases: data.chronicDiseases !== undefined ? data.chronicDiseases : existingProfile?.chronicDiseases || [],
+        surgicalHistory: data.surgicalHistory !== undefined ? data.surgicalHistory : existingProfile?.surgicalHistory || [],
+        familyHistory: data.familyHistory !== undefined ? data.familyHistory : existingProfile?.familyHistory || [],
+        medications: data.medications !== undefined ? data.medications : existingProfile?.medications || [],
+        doctorNotes: data.doctorNotes !== undefined ? data.doctorNotes : existingProfile?.doctorNotes || [],
+        diagnosis: data.diagnosis !== undefined ? data.diagnosis : existingProfile?.diagnosis || [],
+        symptoms: data.symptoms !== undefined ? data.symptoms : existingProfile?.symptoms || [],
+        vitals: data.vitals !== undefined ? data.vitals : existingProfile?.vitals || {},
+        treatmentPlans: data.treatmentPlans !== undefined ? data.treatmentPlans : existingProfile?.treatmentPlans || [],
+        labReports: data.labReports !== undefined ? data.labReports : existingProfile?.labReports || [],
+        imagingReports: data.imagingReports !== undefined ? data.imagingReports : existingProfile?.imagingReports || [],
+        prescriptions: data.prescriptions !== undefined ? data.prescriptions : existingProfile?.prescriptions || [],
+        hospitalizations: data.hospitalizations !== undefined ? data.hospitalizations : existingProfile?.hospitalizations || [],
+        immunizations: data.immunizations !== undefined ? data.immunizations : existingProfile?.immunizations || [],
+        lifestyle: data.lifestyle !== undefined ? data.lifestyle : existingProfile?.lifestyle || {},
+        insurance: data.insurance !== undefined ? data.insurance : existingProfile?.insurance || {},
+        accessLogs: existingProfile?.accessLogs || [],
+        updateHistory: existingProfile?.updateHistory || [],
       };
       // Save to localStorage for persistence
       localStorage.setItem(`patient_profile_${userId}`, JSON.stringify(updatedProfile));
