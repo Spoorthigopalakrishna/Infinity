@@ -136,3 +136,26 @@ export interface EmergencyAlert {
   actionUrl?: string;
   shouldBlockSubmission?: boolean;
 }
+
+/**
+ * AI Health Recommendation Types
+ */
+export interface HealthRecommendation {
+  title: string;
+  description: string;
+  icon: string;
+}
+
+export interface AIHealthRecommendations {
+  summary: string;
+  recommendations: HealthRecommendation[];
+  preventive_tips: string[];
+  warning: string;
+}
+
+export interface AIHealthRecommendationsStructured {
+  summary: string;
+  recommendations: string[];
+  lifestyle_changes: string[];
+  when_to_consult_doctor: string;
+}

@@ -14,6 +14,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
+import HealthMetricsDashboard from '@/components/health/HealthMetricsDashboard';
 
 interface RecordType {
   id: string;
@@ -29,6 +31,7 @@ const recordTypes: RecordType[] = [
 ];
 
 const PatientRecordsPage: React.FC = () => {
+  const { user } = useAuth();
   const [recordsSearchQuery, setRecordsSearchQuery] = useState('');
   const [showRecordsFilterDropdown, setShowRecordsFilterDropdown] = useState(false);
   const [activeRecord, setActiveRecord] = useState<string | null>('general-checkup');
@@ -211,25 +214,31 @@ const PatientRecordsPage: React.FC = () => {
 
       {/* Record Type Contents - Conditionally Show Based on Active Record */}
       {activeRecord === 'general-checkup' && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">General Checkup Records</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div className="p-3 bg-green-500/10 border border-green-500/30 rounded">
-                <p className="font-medium text-sm">Annual Physical Exam</p>
-                <p className="text-xs text-muted-foreground">Date: Jan 15, 2024</p>
-                <p className="text-xs text-muted-foreground">Status: Completed</p>
+        <div className="space-y-6">
+          {/* Health Metrics Dashboard */}
+          {user?.id && <HealthMetricsDashboard patientId={user.id} />}
+
+          {/* Existing Checkup Records */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">General Checkup Records</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="p-3 bg-green-500/10 border border-green-500/30 rounded">
+                  <p className="font-medium text-sm">Annual Physical Exam</p>
+                  <p className="text-xs text-muted-foreground">Date: Jan 15, 2024</p>
+                  <p className="text-xs text-muted-foreground">Status: Completed</p>
+                </div>
+                <div className="p-3 bg-green-500/10 border border-green-500/30 rounded">
+                  <p className="font-medium text-sm">Routine Checkup</p>
+                  <p className="text-xs text-muted-foreground">Date: Dec 10, 2023</p>
+                  <p className="text-xs text-muted-foreground">Status: Completed</p>
+                </div>
               </div>
-              <div className="p-3 bg-green-500/10 border border-green-500/30 rounded">
-                <p className="font-medium text-sm">Routine Checkup</p>
-                <p className="text-xs text-muted-foreground">Date: Dec 10, 2023</p>
-                <p className="text-xs text-muted-foreground">Status: Completed</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {activeRecord === 'lab-results' && (

@@ -1,0 +1,33 @@
+{
+    "admin": {
+        "email": "admin@hospital.com",
+        "password": "Admin@123",
+        "firstName": "Admin",
+        "lastName": "User",
+        "role": "admin"
+    },
+    "doctor": {
+        "email": "dr.sarah@hospital.com",
+        "password": "Doctor@123",
+        "firstName": "Sarah",
+        "lastName": "Wilson",
+        "role": "doctor",
+        "phone": "9876543210"
+    },
+    "patient": {
+        "email": "john.patient@email.com",
+        "password": "Patient@123",
+        "firstName": "John",
+        "lastName": "Doe",
+        "role": "patient",
+        "phone": "1234567890"
+    },
+    "staff": {
+        "email": "nurse.emma@hospital.com",
+        "password": "Staff@123",
+        "firstName": "Emma",
+        "lastName": "Johnson",
+        "role": "staff",
+        "phone": "5551234567"
+    }
+}

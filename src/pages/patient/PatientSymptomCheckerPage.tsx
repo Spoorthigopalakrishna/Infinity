@@ -10,16 +10,23 @@ import { SymptomCheckerForm } from '@/components/forms/SymptomChecker';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
-import type { SymptomCheckerSubmission, PatientContext } from '@/types/symptomChecker';
+import AIHealthRecommendationsStructuredDisplay from '@/components/AIHealthRecommendationsStructuredDisplay';
+import { generateHealthRecommendations, mapAIRecommendationsToStructured } from '@/services/aiHealthService';
+import type {
+  SymptomCheckerSubmission,
+  PatientContext,
+  AIHealthRecommendationsStructured,
+} from '@/types/symptomChecker';
 
 const PatientSymptomCheckerPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [submissionStatus, setSubmissionStatus] = useState<
-    'idle' | 'loading' | 'success' | 'error'
+    'idle' | 'loading' | 'recommendations' | 'error'
   >('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
+  const [structuredRecommendations, setStructuredRecommendations] = useState<AIHealthRecommendationsStructured | null>(null);
 
   // Calculate age from dateOfBirth
   const calculateAge = (dateOfBirthString?: string): number => {
@@ -94,12 +101,13 @@ const PatientSymptomCheckerPage: React.FC = () => {
 
       const result = await response.json();
       setReportId(result.reportId);
-      setSubmissionStatus('success');
 
-      // Optional: Navigate after 3 seconds
-      setTimeout(() => {
-        navigate('/patient/dashboard');
-      }, 3000);
+      // Generate AI health recommendations
+      const recommendations = generateHealthRecommendations(data);
+      setStructuredRecommendations(mapAIRecommendationsToStructured(recommendations));
+
+      setSubmissionStatus('recommendations');
+
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'An error occurred';
@@ -115,48 +123,37 @@ const PatientSymptomCheckerPage: React.FC = () => {
     navigate('/patient/dashboard');
   };
 
-  // Success view
-  if (submissionStatus === 'success') {
+  // Recommendation step view (after submission and before booking)
+  if (submissionStatus === 'recommendations') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 py-8 px-4">
-        <div className="w-full max-w-2xl mx-auto">
-          <div className="bg-white rounded-lg shadow-lg p-8 text-center space-y-6">
+        <div className="w-full max-w-4xl mx-auto space-y-8">
+          <div className="bg-white rounded-lg shadow-lg p-8 text-center">
             <div className="flex justify-center">
               <CheckCircle2 className="h-16 w-16 text-green-600" />
             </div>
-
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                Symptom Report Submitted
-              </h1>
-              <p className="text-gray-600">
-                Your symptom report has been successfully submitted and queued
-                for review.
-              </p>
-            </div>
-
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Symptom Report Submitted</h1>
+            <p className="text-gray-600">
+              Your symptom report has been successfully submitted and queued for review.
+            </p>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-6">
               <p className="text-sm text-blue-900">
                 <strong>Report ID:</strong> {reportId}
               </p>
-              <p className="text-sm text-blue-900 mt-2">
-                A healthcare provider will review your information and may
-                contact you shortly.
-              </p>
             </div>
+          </div>
 
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <p className="text-sm text-green-900">
-                ✓ Redirecting to dashboard in 3 seconds...
-              </p>
-            </div>
-
-            <Button
-              onClick={() => navigate('/patient/dashboard')}
-              className="w-full"
-            >
-              Go to Dashboard Now
-            </Button>
+          <div className="bg-white rounded-lg shadow-lg p-8">
+            <AIHealthRecommendationsStructuredDisplay
+              data={structuredRecommendations}
+              isLoading={false}
+              onProceed={() => navigate('/patient/appointments/book')}
+              onBack={() => {
+                setSubmissionStatus('idle');
+                setStructuredRecommendations(null);
+                setReportId(null);
+              }}
+            />
           </div>
         </div>
       </div>

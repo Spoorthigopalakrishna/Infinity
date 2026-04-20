@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Calendar, Clock, User, Stethoscope } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Calendar, Clock, User, Stethoscope, Shield } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppointment } from '@/contexts/AppointmentContext';
 import AppointmentCalendar from '@/components/appointments/AppointmentCalendar';
 import TimeSlotPicker from '@/components/appointments/TimeSlotPicker';
 import DoctorCard from '@/components/appointments/DoctorCard';
 import SymptomCheckerForm from '@/components/forms/SymptomChecker/SymptomCheckerForm';
+import AIHealthRecommendationsDisplay from '@/components/AIHealthRecommendationsDisplay';
 import type { DayAvailability, TimeSlot } from '@/types';
 import type { PatientContext } from '@/types/symptomChecker';
+import type { AIHealthRecommendations } from '@/types/symptomChecker';
+import { generateAIHealthRecommendations } from '@/lib/symptomCheckerData';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -18,6 +21,7 @@ const steps = [
   { id: 3, title: 'Pick Time', icon: Clock },
   { id: 4, title: 'Confirm', icon: Check },
   { id: 5, title: 'Symptoms', icon: Stethoscope },
+  { id: 6, title: 'Recommendations', icon: Shield },
 ];
 
 const BookAppointmentPage: React.FC = () => {
@@ -83,6 +87,7 @@ const BookAppointmentPage: React.FC = () => {
   const [appointmentType, setAppointmentType] = useState<'consultation' | 'follow-up' | 'routine'>('consultation');
   const [notes, setNotes] = useState('');
   const [appointmentId, setAppointmentId] = useState<string | null>(null);
+  const [recommendations, setRecommendations] = useState<AIHealthRecommendations | null>(null);
 
   // Fetch availability when doctor is selected
   useEffect(() => {
@@ -109,6 +114,10 @@ const BookAppointmentPage: React.FC = () => {
       setCurrentStep(currentStep + 1);
     } else if (currentStep === 4) {
       handleSubmit();
+    } else if (currentStep === 6) {
+      // Complete the booking process
+      toast.success('Appointment booking completed successfully!');
+      navigate('/patient/appointments');
     }
   };
 
@@ -153,13 +162,21 @@ const BookAppointmentPage: React.FC = () => {
 
   const handleSymptomSubmit = async (symptomData: any) => {
     try {
-      // Store symptoms with appointment or send to backend
-      console.log('Symptoms submitted:', symptomData);
-      toast.success('Symptoms recorded successfully!');
-      navigate('/patient/appointments');
+      // Generate AI recommendations based on symptoms
+      const aiRecommendations = generateAIHealthRecommendations(
+        symptomData.symptoms || [],
+        patientContext?.age || 0,
+        patientContext?.gender || 'other',
+        patientContext?.knownChronicConditions || [],
+        symptomData.additionalInfo?.notes || ''
+      );
+
+      setRecommendations(aiRecommendations);
+      toast.success('AI recommendations generated! Review them before completing your booking.');
+      setCurrentStep(6);
     } catch (error) {
-      console.error('Error submitting symptoms:', error);
-      toast.error('Failed to save symptoms');
+      console.error('Error generating recommendations:', error);
+      toast.error('Failed to generate recommendations');
     }
   };
 
@@ -178,6 +195,7 @@ const BookAppointmentPage: React.FC = () => {
       case 3: return !!selectedSlot;
       case 4: return true;
       case 5: return true;
+      case 6: return !!recommendations;
       default: return false;
     }
   };
@@ -372,6 +390,26 @@ const BookAppointmentPage: React.FC = () => {
             />
           </div>
         )}
+
+        {currentStep === 6 && recommendations && (
+          <div className="animate-slide-up">
+            <h2 className="font-display font-semibold text-lg text-foreground mb-4">
+              AI Health Recommendations
+            </h2>
+            <p className="text-sm text-muted-foreground mb-6">
+              Based on your symptoms, here are personalized recommendations to help you prepare for your appointment.
+            </p>
+            <AIHealthRecommendationsDisplay
+              recommendations={recommendations}
+              className="mb-6"
+            />
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+              <p className="text-sm text-blue-800">
+                <strong>Next Steps:</strong> Your appointment is now complete! A healthcare provider will review your symptoms and recommendations before your scheduled visit.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Navigation Buttons */}
@@ -414,6 +452,18 @@ const BookAppointmentPage: React.FC = () => {
                 Book Appointment
               </>
             )}
+          </button>
+        ) : currentStep === 6 ? (
+          <button
+            onClick={handleNext}
+            disabled={!canProceed()}
+            className={cn(
+              'btn-primary',
+              !canProceed() && 'opacity-50 cursor-not-allowed'
+            )}
+          >
+            <Check className="h-5 w-5" />
+            Complete Booking
           </button>
         ) : (
           <button

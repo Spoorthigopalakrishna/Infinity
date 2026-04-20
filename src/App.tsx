@@ -43,12 +43,16 @@ import PatientDashboard from "@/pages/patient/PatientDashboard";
 import InteractiveCalendarDemoPage from '@/pages/InteractiveCalendarDemo';
 import PatientAppointmentsPage from "@/pages/patient/PatientAppointmentsPage";
 import BookAppointmentPage from "@/pages/patient/BookAppointmentPage";
-import PatientProfilePage from "@/pages/patient/PatientProfilePage";
+import PatientSymptomCheckerPage from '@/pages/patient/PatientSymptomCheckerPage';
 import PatientRecordsPage from "@/pages/patient/PatientRecordsPage";
 import PatientMedicalRecordsPage from "@/pages/patient/PatientMedicalRecordsPage";
-import PatientProfileCompletionPage from "@/pages/PatientProfileCompletionPage";
-
+import PatientProfilePage from "@/pages/patient/PatientProfilePage";
+import PrivacyDataControlPage from "@/pages/patient/PrivacyDataControlPage";
 import NotFound from "./pages/NotFound";
+import PatientProfileCompletionPage from "./pages/PatientProfileCompletionPage";
+
+// Chat feature
+import ChatPage from "@/pages/chat/ChatPage";
 
 const queryClient = new QueryClient();
 
@@ -134,6 +138,7 @@ const App = () => (
                 <Route path="patients" element={<DoctorPatientsPage />} />
                 <Route path="patients/:id/edit" element={<PatientEditPage />} />
                 <Route path="appointments" element={<DoctorAppointmentsPage />} />
+                <Route path="messages" element={<ChatPage />} />
                 <Route path="records" element={<DoctorRecordsPage />} />
                 <Route path="profile" element={<DoctorProfilePage />} />
               </Route>
@@ -177,11 +182,14 @@ const App = () => (
               >
                 <Route path="interactive-calendar" element={<InteractiveCalendarDemoPage />} />
                 <Route index element={<PatientDashboard />} />
+                <Route path="symptom-checker" element={<PatientSymptomCheckerPage />} />
                 <Route path="appointments" element={<PatientAppointmentsPage />} />
                 <Route path="appointments/book" element={<BookAppointmentPage />} />
+                <Route path="messages" element={<ChatPage />} />
                 <Route path="records" element={<PatientRecordsPage />} />
                 <Route path="medical-records" element={<PatientMedicalRecordsPage />} />
                 <Route path="profile" element={<PatientProfilePage />} />
+                <Route path="privacy" element={<PrivacyDataControlPage />} />
               </Route>
 
               {/* ==================== Patient Profile Completion Route ==================== */}

@@ -38,14 +38,16 @@ import AppointmentCard from '@/components/dashboard/AppointmentCard';
 import userService from '@/services/userService';
 import appointmentService from '@/services/appointmentService';
 import CalendarView from '@/components/calendar/CalendarView';
+import PatientHealthTrendVisualization from '@/components/health/PatientHealthTrendVisualization';
 import { RealTimeProvider } from '@/contexts/RealTimeContext';
+import ReminderViews from '@/components/dashboard/ReminderViews';
 import type { DashboardStats, Appointment, Patient } from '@/types';
 
 // Simple doctor selector + wrapper mounted in Overview
 const DoctorSelector: React.FC = () => {
   const [doctors, setDoctors] = React.useState<any[]>([]);
   const [selected, setSelected] = React.useState<string>('');
-  
+
   React.useEffect(() => {
     (async () => {
       try {
@@ -59,15 +61,15 @@ const DoctorSelector: React.FC = () => {
       }
     })();
   }, []);
-  
+
   React.useEffect(() => {
     sessionStorage.setItem('selected_doctor', selected || '');
   }, [selected]);
-  
+
   if (!doctors.length) {
     return <div className="text-sm text-muted-foreground">Loading doctors...</div>;
   }
-  
+
   return (
     <select value={selected} onChange={e => setSelected(e.target.value)} className="w-full p-2 border rounded">
       {doctors.map(d => (
@@ -79,16 +81,16 @@ const DoctorSelector: React.FC = () => {
 
 const CalendarViewWrapper: React.FC = () => {
   const [doctorId, setDoctorId] = React.useState<string>(sessionStorage.getItem('selected_doctor') || '');
-  
+
   React.useEffect(() => {
     const v = sessionStorage.getItem('selected_doctor') || '';
     setDoctorId(v);
   }, []);
-  
+
   if (!doctorId) {
     return <div className="text-sm text-muted-foreground">Select a doctor to view slots.</div>;
   }
-  
+
   return <CalendarView doctorId={doctorId} role="patient" />;
 };
 
@@ -121,7 +123,7 @@ const PatientDashboard: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [patientProfile, setPatientProfile] = useState<Patient | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   // ===== SEARCH & FILTER STATE =====
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
@@ -147,6 +149,7 @@ const PatientDashboard: React.FC = () => {
         }
       } catch (error) {
         console.error('Failed to fetch data:', error);
+        toast.error('Failed to load dashboard data.');
       } finally {
         setIsLoading(false);
       }
@@ -281,18 +284,34 @@ const PatientDashboard: React.FC = () => {
         )}
       </div>
 
+      {/* Care Reminders */}
+      <div className="space-y-4">
+        <ReminderViews patientId={user?.id} />
+      </div>
+
+      {/* Patient Charts */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-display font-semibold text-lg text-foreground">Patient Charts</h2>
+            <p className="text-sm text-muted-foreground">Interactive health trend charts for your vital metrics.</p>
+          </div>
+        </div>
+        <PatientHealthTrendVisualization />
+      </div>
+
       {/* Health Tips */}
       <div className="bg-card rounded-xl border border-primary/30 p-6">
         <h2 className="font-display font-semibold text-lg text-foreground mb-4">Health Tip of the Day</h2>
         <p className="text-muted-foreground">
-          Regular check-ups are essential for maintaining good health. Schedule your annual physical 
+          Regular check-ups are essential for maintaining good health. Schedule your annual physical
           examination to catch potential health issues early and keep track of your vital signs.
         </p>
       </div>
     </div>
   );
 
- 
+
   // 1️⃣ Patient Identification Tab
   const PatientIdentificationTab = () => (
     <div className="space-y-4">
@@ -382,13 +401,13 @@ const PatientDashboard: React.FC = () => {
             <CardTitle className="text-base">Past Illnesses</CardTitle>
           </CardHeader>
           <CardContent>
-                <ul className="list-disc list-inside space-y-1 text-sm">
-                  {(patientProfile?.pastIllnesses && patientProfile.pastIllnesses.length > 0) ? (
-                    patientProfile.pastIllnesses.map((it, i) => <li key={i}>{it}</li>)
-                  ) : (
-                    <li>None reported</li>
-                  )}
-                </ul>
+            <ul className="list-disc list-inside space-y-1 text-sm">
+              {(patientProfile?.pastIllnesses && patientProfile.pastIllnesses.length > 0) ? (
+                patientProfile.pastIllnesses.map((it, i) => <li key={i}>{it}</li>)
+              ) : (
+                <li>None reported</li>
+              )}
+            </ul>
             <Button variant="outline" size="sm" className="mt-3 gap-2">
               <Plus className="h-4 w-4" /> Add
             </Button>
@@ -532,7 +551,7 @@ const PatientDashboard: React.FC = () => {
                   </div>
                 ))
               ) : (
-                <div className="p-2 bg-amber-500/10 rounded"><p className="text-sm">No diagnosis recorded</p></div>
+                <div className="p-2 bg-warning/10 text-warning rounded"><p className="text-sm">No diagnosis recorded</p></div>
               )}
             </ul>
             <Button variant="outline" size="sm" className="mt-3 gap-2">
@@ -590,7 +609,7 @@ const PatientDashboard: React.FC = () => {
                   </div>
                 ))
               ) : (
-                <div className="p-3 bg-green-500/10 border border-green-500/30 rounded"><p className="text-sm">No treatment plans</p></div>
+                <div className="p-3 bg-success/10 border border-success/30 text-success rounded"><p className="text-sm">No treatment plans</p></div>
               )}
             </div>
             <Button variant="outline" size="sm" className="mt-3 gap-2">
@@ -871,187 +890,186 @@ const PatientDashboard: React.FC = () => {
   return (
     <RealTimeProvider>
       <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">Patient Dashboard</h1>
-        <p className="text-muted-foreground mt-1">Complete medical health information management</p>
-      </div>
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Patient Dashboard</h1>
+          <p className="text-muted-foreground mt-1">Complete medical health information management</p>
+        </div>
 
-      {/* Main Tabs Card */}
-      <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
-        <CardContent className="pt-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            {/* Search & Filter Controls */}
-            <div className="mb-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-              {/* Search Bar */}
-              <div className="relative w-full sm:flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Search tabs by name..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2 text-sm border border-border rounded-md bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                />
+        {/* Main Tabs Card */}
+        <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+          <CardContent className="pt-6">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              {/* Search & Filter Controls */}
+              <div className="mb-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                {/* Search Bar */}
+                <div className="relative w-full sm:flex-1 max-w-md">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Search tabs by name..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-3 py-2 text-sm border border-border rounded-md bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  />
+                </div>
+
+                {/* Filter Dropdown - Quick Navigation */}
+                <div className="flex gap-2 w-full sm:w-auto">
+                  {/* Filter Dropdown - All 11 Tabs Always Available */}
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+                      className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-md bg-background hover:bg-accent transition-colors"
+                    >
+                      <Filter className="h-4 w-4" />
+                      <span className="text-xs font-medium">Navigate</span>
+                    </button>
+
+                    {/* Filter Dropdown Menu - Quick Access to All Tabs */}
+                    {showFilterDropdown && (
+                      <div
+                        onClick={handleFilterClick}
+                        className="absolute top-full left-0 mt-1 w-56 bg-card border border-border rounded-md shadow-lg z-50 max-h-64 overflow-y-auto"
+                      >
+                        <div className="p-2 space-y-1">
+                          {/* All 11 Tabs for Quick Navigation */}
+                          {tabs.map(tab => {
+                            const Icon = tab.icon;
+                            const isActive = activeTab === tab.id;
+                            return (
+                              <button
+                                key={tab.id}
+                                onClick={() => handleTabNavigation(tab.id)}
+                                className={`w-full flex items-center gap-2 p-2 rounded text-sm transition-colors ${isActive
+                                    ? 'bg-primary/20 text-primary font-medium'
+                                    : 'text-foreground hover:bg-accent'
+                                  }`}
+                              >
+                                <Icon className="h-4 w-4 flex-shrink-0" />
+                                <span className="flex-1 text-left">{tab.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Reset Search Button */}
+                  {searchQuery && (
+                    <button
+                      onClick={handleResetSearch}
+                      title="Clear search"
+                      className="flex items-center gap-1 px-3 py-2 text-sm border border-border rounded-md bg-background hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {/* Filter Dropdown - Quick Navigation */}
-              <div className="flex gap-2 w-full sm:w-auto">
-                {/* Filter Dropdown - All 11 Tabs Always Available */}
-                <div className="relative">
-                  <button
-                    onClick={() => setShowFilterDropdown(!showFilterDropdown)}
-                    className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-md bg-background hover:bg-accent transition-colors"
-                  >
-                    <Filter className="h-4 w-4" />
-                    <span className="text-xs font-medium">Navigate</span>
-                  </button>
-
-                  {/* Filter Dropdown Menu - Quick Access to All Tabs */}
-                  {showFilterDropdown && (
-                    <div
-                      onClick={handleFilterClick}
-                      className="absolute top-full left-0 mt-1 w-56 bg-card border border-border rounded-md shadow-lg z-50 max-h-64 overflow-y-auto"
-                    >
-                      <div className="p-2 space-y-1">
-                        {/* All 11 Tabs for Quick Navigation */}
-                        {tabs.map(tab => {
+              {/* Search Results Highlight - Clickable to Navigate */}
+              {searchQuery && (
+                <div className="mb-4 p-3 rounded-md bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800">
+                  {searchMatches.length > 0 ? (
+                    <div className="space-y-2">
+                      <div className="text-sm text-foreground">
+                        Found <strong>{searchMatches.length}</strong> tab{searchMatches.length !== 1 ? 's' : ''}:
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {searchMatches.map(tab => {
                           const Icon = tab.icon;
-                          const isActive = activeTab === tab.id;
                           return (
                             <button
                               key={tab.id}
                               onClick={() => handleTabNavigation(tab.id)}
-                              className={`w-full flex items-center gap-2 p-2 rounded text-sm transition-colors ${
-                                isActive
-                                  ? 'bg-primary/20 text-primary font-medium'
-                                  : 'text-foreground hover:bg-accent'
-                              }`}
+                              className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 hover:bg-primary/30 text-primary hover:text-primary font-medium text-sm transition-colors cursor-pointer"
                             >
-                              <Icon className="h-4 w-4 flex-shrink-0" />
-                              <span className="flex-1 text-left">{tab.label}</span>
+                              <Icon className="h-3 w-3" />
+                              {tab.label}
                             </button>
                           );
                         })}
                       </div>
                     </div>
+                  ) : (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <AlertCircle className="h-4 w-4" />
+                      <span>No tabs match "{searchQuery}"</span>
+                    </div>
                   )}
                 </div>
+              )}
 
-                {/* Reset Search Button */}
-                {searchQuery && (
-                  <button
-                    onClick={handleResetSearch}
-                    title="Clear search"
-                    className="flex items-center gap-1 px-3 py-2 text-sm border border-border rounded-md bg-background hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            </div>
+              {/* Tab Navigation - All 11 Tabs Always Visible */}
+              <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden flex flex-nowrap scrollbar-hide pb-2 mb-6 h-auto p-2">
+                {tabs.map(tab => {
+                  const Icon = tab.icon;
+                  return (
+                    <TabsTrigger
+                      key={tab.id}
+                      value={tab.id}
+                      className="text-xs flex flex-col items-center justify-center min-w-[72px] gap-1 py-2"
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span className="hidden sm:inline text-xs">{tab.label.split(' ')[0]}</span>
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
 
-            {/* Search Results Highlight - Clickable to Navigate */}
-            {searchQuery && (
-              <div className="mb-4 p-3 rounded-md bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800">
-                {searchMatches.length > 0 ? (
-                  <div className="space-y-2">
-                    <div className="text-sm text-foreground">
-                      Found <strong>{searchMatches.length}</strong> tab{searchMatches.length !== 1 ? 's' : ''}: 
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {searchMatches.map(tab => {
-                        const Icon = tab.icon;
-                        return (
-                          <button
-                            key={tab.id}
-                            onClick={() => handleTabNavigation(tab.id)}
-                            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 hover:bg-primary/30 text-primary hover:text-primary font-medium text-sm transition-colors cursor-pointer"
-                          >
-                            <Icon className="h-3 w-3" />
-                            {tab.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <AlertCircle className="h-4 w-4" />
-                    <span>No tabs match "{searchQuery}"</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Tab Navigation - All 11 Tabs Always Visible */}
-            <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 lg:grid-cols-11 gap-1 mb-6 h-auto p-2">
-              {tabs.map(tab => {
-                const Icon = tab.icon;
-                return (
-                  <TabsTrigger
-                    key={tab.id}
-                    value={tab.id}
-                    className="text-xs flex flex-col items-center gap-1 py-2"
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span className="hidden sm:inline text-xs">{tab.label.split(' ')[0]}</span>
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
-
-            {/* Tab Contents */}
-            <TabsContent value="overview" className="mt-6">
-              <OverviewTab />
-              {/* Booking widget: quick find slots */}
-              <div className="mt-6">
-                <div className="bg-card rounded-xl border border-border p-6">
-                  <h3 className="font-display font-semibold text-lg mb-4">Find Available Slots</h3>
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <div className="md:col-span-1">
-                      <p className="text-sm text-muted-foreground mb-2">Select Doctor</p>
-                      <DoctorSelector />
-                    </div>
-                    <div className="md:col-span-2">
-                      <CalendarViewWrapper />
+              {/* Tab Contents */}
+              <TabsContent value="overview" className="mt-6">
+                <OverviewTab />
+                {/* Booking widget: quick find slots */}
+                <div className="mt-6">
+                  <div className="bg-card rounded-xl border border-border p-6">
+                    <h3 className="font-display font-semibold text-lg mb-4">Find Available Slots</h3>
+                    <div className="grid gap-4 md:grid-cols-3">
+                      <div className="md:col-span-1">
+                        <p className="text-sm text-muted-foreground mb-2">Select Doctor</p>
+                        <DoctorSelector />
+                      </div>
+                      <div className="md:col-span-2">
+                        <CalendarViewWrapper />
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </TabsContent>
-            <TabsContent value="identification">
-              <PatientIdentificationTab />
-            </TabsContent>
-            <TabsContent value="medical-history">
-              <MedicalHistoryTab />
-            </TabsContent>
-            <TabsContent value="clinical">
-              <ClinicalInformationTab />
-            </TabsContent>
-            <TabsContent value="lab">
-              <LabDiagnosticsTab />
-            </TabsContent>
-            <TabsContent value="prescriptions">
-              <PrescriptionsTab />
-            </TabsContent>
-            <TabsContent value="hospitalization">
-              <HospitalizationTab />
-            </TabsContent>
-            <TabsContent value="immunization">
-              <ImmunizationTab />
-            </TabsContent>
-            <TabsContent value="lifestyle">
-              <LifestyleTab />
-            </TabsContent>
-            <TabsContent value="consent">
-              <ConsentTab />
-            </TabsContent>
-            <TabsContent value="audit">
-              <AuditTab />
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
+              </TabsContent>
+              <TabsContent value="identification">
+                <PatientIdentificationTab />
+              </TabsContent>
+              <TabsContent value="medical-history">
+                <MedicalHistoryTab />
+              </TabsContent>
+              <TabsContent value="clinical">
+                <ClinicalInformationTab />
+              </TabsContent>
+              <TabsContent value="lab">
+                <LabDiagnosticsTab />
+              </TabsContent>
+              <TabsContent value="prescriptions">
+                <PrescriptionsTab />
+              </TabsContent>
+              <TabsContent value="hospitalization">
+                <HospitalizationTab />
+              </TabsContent>
+              <TabsContent value="immunization">
+                <ImmunizationTab />
+              </TabsContent>
+              <TabsContent value="lifestyle">
+                <LifestyleTab />
+              </TabsContent>
+              <TabsContent value="consent">
+                <ConsentTab />
+              </TabsContent>
+              <TabsContent value="audit">
+                <AuditTab />
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
       </div>
     </RealTimeProvider>
   );

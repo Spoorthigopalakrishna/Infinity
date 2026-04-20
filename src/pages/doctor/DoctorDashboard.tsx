@@ -1,16 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, Clock, Users, TrendingUp, Stethoscope, FileText } from 'lucide-react';
+import { Calendar, Clock, Users, TrendingUp, Stethoscope, FileText, AlertTriangle } from 'lucide-react';
 import StatCard from '@/components/dashboard/StatCard';
 import AppointmentCard from '@/components/dashboard/AppointmentCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import userService from '@/services/userService';
 import appointmentService from '@/services/appointmentService';
 import type { DashboardStats, Appointment } from '@/types';
+import ReminderViews from '@/components/dashboard/ReminderViews';
 import CalendarView from '@/components/calendar/CalendarView';
 import AvailabilityManager from '@/components/calendar/AvailabilityManager';
 import { RealTimeProvider } from '@/contexts/RealTimeContext';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
+import { toast } from 'sonner';
 
 const DoctorDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -18,7 +22,29 @@ const DoctorDashboard: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+
+  // Mock data for charts
+  const dailyAppointmentsData = [
+    { day: 'Mon', appointments: 8 },
+    { day: 'Tue', appointments: 12 },
+    { day: 'Wed', appointments: 6 },
+    { day: 'Thu', appointments: 10 },
+    { day: 'Fri', appointments: 14 },
+    { day: 'Sat', appointments: 4 },
+    { day: 'Sun', appointments: 2 },
+  ];
+
+  const patientHealthTrendsData = [
+    { month: 'Jan', severity: 3.2 },
+    { month: 'Feb', severity: 2.8 },
+    { month: 'Mar', severity: 3.5 },
+    { month: 'Apr', severity: 2.9 },
+    { month: 'May', severity: 3.1 },
+    { month: 'Jun', severity: 2.7 },
+  ];
+
+  const emergencyCases = 5; // Mock emergency cases count
+
   // Map user ID to doctor ID - for now, use '1' as default (matches mock doctor)
   // In production, this would be fetched from backend
   const doctorId = user?.id === 'doctor-1' || user?.role === 'doctor' ? '1' : '2';
@@ -34,6 +60,7 @@ const DoctorDashboard: React.FC = () => {
         setAppointments(Array.isArray(appointmentsData) ? appointmentsData : []);
       } catch (error) {
         console.error('Failed to fetch data:', error);
+        toast.error('Failed to load dashboard data.');
       } finally {
         setIsLoading(false);
       }
@@ -56,94 +83,99 @@ const DoctorDashboard: React.FC = () => {
 
   return (
     <RealTimeProvider>
-    <div className="space-y-8 animate-fade-in">
-      <div>
-        <h1 className="text-2xl font-display font-bold text-foreground">Doctor Dashboard</h1>
-        <p className="text-muted-foreground">Manage your schedule and patients</p>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Appointments"
-          value={stats?.totalAppointments || 0}
-          icon={Calendar}
-          variant="primary"
-        />
-        <StatCard
-          title="Upcoming"
-          value={stats?.upcomingAppointments || 0}
-          icon={Clock}
-          variant="info"
-        />
-        <StatCard
-          title="Completed"
-          value={stats?.completedAppointments || 0}
-          icon={TrendingUp}
-          variant="success"
-        />
-        <StatCard
-          title="Cancelled"
-          value={stats?.cancelledAppointments || 0}
-          icon={Users}
-          variant="warning"
-        />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Today's Schedule */}
-        <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-display font-semibold text-lg text-foreground">Today's Schedule</h2>
+      <div className="space-y-8 animate-fade-in">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-display font-bold text-foreground">Doctor Dashboard - Welcome, Dr. Smith</h1>
+            <p className="text-muted-foreground">Manage your schedule and patients</p>
+          </div>
+          <div className="flex items-center gap-4">
             <span className="text-sm text-muted-foreground">
-              {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </span>
+            <button aria-label="View urgent alerts" className="p-2 rounded-lg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <AlertTriangle className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </button>
           </div>
-          {appointments.length === 0 ? (
-            <div className="text-center py-8">
-              <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">No appointments scheduled for today</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {appointments.slice(0, 4).map(appointment => (
-                <AppointmentCard key={appointment.id} appointment={appointment} variant="compact" />
-              ))}
-            </div>
-          )}
         </div>
 
-        {/* Quick Actions */}
-        <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
-          <h2 className="font-display font-semibold text-lg text-foreground mb-6">Quick Actions</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <button 
-              onClick={() => navigate('/doctor/schedule')}
-              className="flex items-center gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20 hover:bg-primary/10 transition-colors">
-              <Calendar className="h-5 w-5 text-primary" />
-              <span className="font-medium text-foreground">View Schedule</span>
-            </button>
-            <button 
-              onClick={() => navigate('/doctor/patients')}
-              className="flex items-center gap-3 p-4 rounded-lg bg-info/5 border border-info/20 hover:bg-info/10 transition-colors">
-              <Users className="h-5 w-5 text-info" />
-              <span className="font-medium text-foreground">My Patients</span>
-            </button>
-            <button 
-              onClick={() => navigate('/doctor/appointments')}
-              className="flex items-center gap-3 p-4 rounded-lg bg-success/5 border border-success/20 hover:bg-success/10 transition-colors">
-              <Stethoscope className="h-5 w-5 text-success" />
-              <span className="font-medium text-foreground">Consultations</span>
-            </button>
-            <button 
-              onClick={() => navigate('/doctor/records')}
-              className="flex items-center gap-3 p-4 rounded-lg bg-warning/5 border border-warning/20 hover:bg-warning/10 transition-colors">
-              <FileText className="h-5 w-5 text-warning" />
-              <span className="font-medium text-foreground">Medical Records</span>
-            </button>
-          </div>
+        {/* Row 1 (Overview Section) */}
+        <div className="grid gap-6 lg:grid-cols-3">
+          {/* Patient Overview Card */}
+          <StatCard
+            title="Patient Overview"
+            value={150}
+            icon={Users}
+            variant="primary"
+          />
+
+          {/* Daily Appointments Line Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Daily Appointments</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={{ appointments: { label: "Appointments", color: "hsl(var(--primary))" } }}>
+                <LineChart data={dailyAppointmentsData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="day" />
+                  <YAxis />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line type="monotone" dataKey="appointments" stroke="var(--color-appointments)" strokeWidth={2} />
+                </LineChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+
+          {/* Emergency Cases Alert Card */}
+          <StatCard
+            title="Emergency Cases"
+            value={emergencyCases}
+            icon={AlertTriangle}
+            variant="warning"
+          />
         </div>
-        <div className="md:col-span-2">
+
+        {/* Reminder Views */}
+        <div className="grid gap-6">
+          <ReminderViews />
+        </div>
+
+        {/* Additional Sections */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Quick Actions */}
+          <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
+            <h2 className="font-display font-semibold text-lg text-foreground mb-6">Quick Actions</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <button
+                onClick={() => navigate('/doctor/schedule')}
+                className="flex items-center gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20 hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Calendar className="h-5 w-5 text-primary" aria-hidden="true" />
+                <span className="font-medium text-foreground truncate">View Schedule</span>
+              </button>
+              <button
+                onClick={() => navigate('/doctor/patients')}
+                className="flex items-center gap-3 p-4 rounded-lg bg-info/5 border border-info/20 hover:bg-info/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Users className="h-5 w-5 text-info" aria-hidden="true" />
+                <span className="font-medium text-foreground truncate">My Patients</span>
+              </button>
+              <button
+                onClick={() => navigate('/doctor/appointments')}
+                className="flex items-center gap-3 p-4 rounded-lg bg-success/5 border border-success/20 hover:bg-success/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Stethoscope className="h-5 w-5 text-success" aria-hidden="true" />
+                <span className="font-medium text-foreground truncate">Consultations</span>
+              </button>
+              <button
+                onClick={() => navigate('/doctor/records')}
+                className="flex items-center gap-3 p-4 rounded-lg bg-warning/5 border border-warning/20 hover:bg-warning/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <FileText className="h-5 w-5 text-warning" aria-hidden="true" />
+                <span className="font-medium text-foreground truncate">Medical Records</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Availability & Calendar */}
           <Card className="bg-card/50 border-border/40">
             <CardHeader>
               <CardTitle className="text-lg">Availability & Calendar</CardTitle>
@@ -161,7 +193,6 @@ const DoctorDashboard: React.FC = () => {
           </Card>
         </div>
       </div>
-    </div>
     </RealTimeProvider>
   );
 };

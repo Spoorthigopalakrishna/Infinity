@@ -118,6 +118,18 @@ export interface Appointment {
   patient?: Patient;
 }
 
+export interface Reminder {
+  id: string;
+  patientId: string;
+  patientName: string;
+  type: 'follow-up' | 'medication' | 'checkup';
+  dueDate: string;
+  priority: 'low' | 'medium' | 'high' | 'critical';
+  status: 'pending' | 'completed' | 'snoozed';
+  notes?: string;
+  visitId?: string;
+}
+
 export interface TimeSlot {
   id: string;
   startTime: string;
@@ -169,4 +181,30 @@ export interface NavigationItem {
   path: string;
   icon: string;
   roles: UserRole[];
+}
+
+// Health Metrics Types
+export interface HealthMetricDataPoint {
+  timestamp: string;
+  value: number;
+}
+
+export interface BloodPressureDataPoint {
+  timestamp: string;
+  systolic: number;
+  diastolic: number;
+}
+
+export interface HealthMetric {
+  id: string;
+  type: 'blood-pressure' | 'blood-sugar' | 'body-temperature';
+  label: string;
+  unit: string;
+  data: HealthMetricDataPoint[] | BloodPressureDataPoint[];
+  lastUpdated: string;
+}
+
+export interface HealthMetricsResponse {
+  metrics: HealthMetric[];
+  patientId: string;
 }

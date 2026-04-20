@@ -1,0 +1,35 @@
+{
+    "sampleAppointment": {
+        "id": "apt_001",
+        "patientEmail": "john.patient@email.com",
+        "doctorName": "Dr. Sarah Wilson",
+        "specialty": "Cardiology",
+        "date": "2026-04-20",
+        "time": "10:00 AM",
+        "status": "scheduled",
+        "type": "consultation",
+        "notes": "Follow-up checkup"
+    },
+    "pastAppointment": {
+        "id": "apt_002",
+        "patientEmail": "john.patient@email.com",
+        "doctorName": "Dr. Sarah Wilson",
+        "specialty": "Cardiology",
+        "date": "2026-03-15",
+        "time": "2:00 PM",
+        "status": "completed",
+        "type": "follow-up",
+        "notes": "Routine follow-up"
+    },
+    "cancelledAppointment": {
+        "id": "apt_003",
+        "patientEmail": "john.patient@email.com",
+        "doctorName": "Dr. Sarah Wilson",
+        "specialty": "Cardiology",
+        "date": "2026-04-10",
+        "time": "11:00 AM",
+        "status": "cancelled",
+        "type": "consultation",
+        "notes": "Patient cancelled"
+    }
+}

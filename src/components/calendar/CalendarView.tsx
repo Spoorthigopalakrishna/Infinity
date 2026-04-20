@@ -6,7 +6,7 @@ import appointmentService from '@/services/appointmentService';
 import { useRealTime } from '@/contexts/RealTimeContext';
 import { toast } from '@/components/ui/sonner';
 
-function sliceSlots(avail: { id: string; start: string; end: string; status: string }[]) {
+function sliceSlots(avail: { id: string; start: string; end: string; status: "available" | "blocked" | "booked" }[]) {
   const map: Record<string, any[]> = {};
   avail.forEach(a => {
     const date = a.start.split('T')[0];
@@ -52,7 +52,7 @@ export default function CalendarView({
       appts.forEach(a => {
         const id = `${a.date}-${a.startTime}`;
         const slot = merged.find((m: any) => m.id === id || m.id === a.id);
-        if (slot) slot.status = 'booked';
+        if (slot) slot.status = 'blocked';
       });
       
       console.log(`[CalendarView.load] Final ${merged.length} slots`);

@@ -3,7 +3,7 @@
  * Medical data for symptom checker form
  */
 
-import { SymptomDefinition, ChronicCondition } from '@/types/symptomChecker';
+import { SymptomDefinition, ChronicCondition, AIHealthRecommendations, HealthRecommendation } from '@/types/symptomChecker';
 
 /**
  * Comprehensive list of symptoms organized by category
@@ -368,4 +368,128 @@ export function searchSymptoms(query: string): SymptomDefinition[] {
  */
 export function getAllCategories(): string[] {
   return Array.from(new Set(SYMPTOM_LIST.map((s) => s.category)));
+}
+
+/**
+ * Generate AI Health Recommendations based on symptoms
+ */
+export function generateAIHealthRecommendations(
+  symptoms: Array<{ symptomId: string; symptomName: string; severity: string; duration: string; onsetType: string }>,
+  patientAge: number,
+  patientGender: string,
+  chronicConditions: string[] = [],
+  notes: string = ''
+): AIHealthRecommendations {
+  const symptomNames = symptoms.map(s => s.symptomName.toLowerCase());
+  const hasSevereSymptoms = symptoms.some(s => s.severity === 'severe');
+  const hasRespiratorySymptoms = symptoms.some(s =>
+    ['cough', 'shortness of breath', 'sore throat', 'sneezing', 'runny/congested nose'].some(symptom =>
+      s.symptomName.toLowerCase().includes(symptom)
+    )
+  );
+  const hasDigestiveSymptoms = symptoms.some(s =>
+    ['nausea', 'vomiting', 'diarrhea', 'abdominal pain', 'constipation'].some(symptom =>
+      s.symptomName.toLowerCase().includes(symptom)
+    )
+  );
+  const hasPainSymptoms = symptoms.some(s =>
+    s.symptomName.toLowerCase().includes('pain') ||
+    ['headache', 'chest pain', 'joint pain', 'back pain'].some(symptom =>
+      s.symptomName.toLowerCase().includes(symptom)
+    )
+  );
+
+  let summary = '';
+  const recommendations: HealthRecommendation[] = [];
+  const preventive_tips: string[] = [];
+  let warning = '';
+
+  // Generate summary based on symptoms
+  if (hasSevereSymptoms) {
+    summary = 'Your symptoms appear to be severe. Please seek immediate medical attention and follow the recommendations below while awaiting your appointment.';
+    warning = '⚠️ These symptoms may indicate a serious condition. Contact emergency services if symptoms worsen.';
+  } else if (symptoms.length > 3) {
+    summary = 'You\'re experiencing multiple symptoms. The recommendations below can help manage your condition while you prepare for your appointment.';
+    warning = 'Monitor your symptoms closely and contact your doctor if they worsen.';
+  } else {
+    summary = 'Based on your reported symptoms, here are some wellness recommendations to support your health until your appointment.';
+    warning = 'Continue monitoring your symptoms and follow up with your healthcare provider as scheduled.';
+  }
+
+  // Respiratory recommendations
+  if (hasRespiratorySymptoms) {
+    recommendations.push({
+      title: 'Respiratory Care',
+      description: 'Stay hydrated and consider using a humidifier to ease breathing discomfort.',
+      icon: 'droplets'
+    });
+    preventive_tips.push('Avoid irritants like smoke and strong odors');
+    preventive_tips.push('Use saline nasal sprays for congestion relief');
+  }
+
+  // Digestive recommendations
+  if (hasDigestiveSymptoms) {
+    recommendations.push({
+      title: 'Digestive Health',
+      description: 'Eat bland, easy-to-digest foods and stay hydrated to support your digestive system.',
+      icon: 'utensils'
+    });
+    preventive_tips.push('Avoid spicy, fatty, or acidic foods temporarily');
+    preventive_tips.push('Eat smaller, more frequent meals');
+  }
+
+  // Pain management
+  if (hasPainSymptoms) {
+    recommendations.push({
+      title: 'Pain Management',
+      description: 'Rest and use over-the-counter pain relief if appropriate, but consult your doctor first.',
+      icon: 'activity'
+    });
+    preventive_tips.push('Apply warm or cold compresses as appropriate');
+    preventive_tips.push('Maintain good posture to reduce strain');
+  }
+
+  // General wellness recommendations
+  recommendations.push({
+    title: 'Rest & Recovery',
+    description: 'Get adequate rest and allow your body time to heal naturally.',
+    icon: 'moon'
+  });
+
+  recommendations.push({
+    title: 'Hydration',
+    description: 'Drink plenty of water throughout the day to stay hydrated and support recovery.',
+    icon: 'droplets'
+  });
+
+  // Age-specific recommendations
+  if (patientAge > 65) {
+    recommendations.push({
+      title: 'Senior Care',
+      description: 'Take extra precautions with mobility and have someone check on you regularly.',
+      icon: 'shield'
+    });
+    preventive_tips.push('Ensure you have easy access to medications and emergency contacts');
+  }
+
+  // Chronic condition considerations
+  if (chronicConditions.length > 0) {
+    recommendations.push({
+      title: 'Chronic Condition Management',
+      description: 'Continue managing your chronic conditions as prescribed while addressing new symptoms.',
+      icon: 'brain'
+    });
+  }
+
+  // Additional preventive tips
+  preventive_tips.push('Track your symptoms and note any changes');
+  preventive_tips.push('Avoid self-medicating with unapproved treatments');
+  preventive_tips.push('Prepare questions for your doctor about your symptoms');
+
+  return {
+    summary,
+    recommendations,
+    preventive_tips,
+    warning
+  };
 }

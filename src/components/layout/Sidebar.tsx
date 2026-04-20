@@ -15,6 +15,8 @@ import {
   ChevronRight,
   Headset,
   Clock,
+  MessageSquare,
+  ShieldAlert,
 } from 'lucide-react';
 import type { UserRole } from '@/types';
 import infinityLogo from '@/assets/logo.png';
@@ -44,6 +46,7 @@ const navItems: NavItem[] = [
   { label: 'Schedule', path: '/doctor/schedule', icon: Calendar, roles: ['doctor'] },
   { label: 'Patients', path: '/doctor/patients', icon: Users, roles: ['doctor'] },
   { label: 'Appointments', path: '/doctor/appointments', icon: ClipboardList, roles: ['doctor'] },
+  { label: 'Messages', path: '/doctor/messages', icon: MessageSquare, roles: ['doctor'] },
   { label: 'Queue', path: '/doctor/queue', icon: Clock, roles: ['doctor'] },
   { label: 'Profile', path: '/doctor/profile', icon: UserCircle, roles: ['doctor'] },
 
@@ -57,9 +60,11 @@ const navItems: NavItem[] = [
   { label: 'Dashboard', path: '/patient', icon: LayoutDashboard, roles: ['patient'] },
   { label: 'Appointments', path: '/patient/appointments', icon: Calendar, roles: ['patient'] },
   { label: 'Book Appointment', path: '/patient/appointments/book', icon: ClipboardList, roles: ['patient'] },
+  { label: 'Messages', path: '/patient/messages', icon: MessageSquare, roles: ['patient'] },
   { label: 'Records', path: '/patient/records', icon: FolderOpen, roles: ['patient'] },
   { label: 'Medical Records', path: '/patient/medical-records', icon: FileText, roles: ['patient'] },
   { label: 'Profile', path: '/patient/profile', icon: UserCircle, roles: ['patient'] },
+  { label: 'Privacy & Data', path: '/patient/privacy', icon: ShieldAlert, roles: ['patient'] },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
@@ -76,10 +81,20 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
   }, [user, filteredNavItems, location.pathname]);
 
   const isActive = (path: string) => {
+    if (location.pathname === path) return true;
+
     if (path === `/${user?.role}`) {
-      return location.pathname === path;
+      return false;
     }
-    return location.pathname.startsWith(path);
+
+    if (location.pathname.startsWith(path)) {
+      const hasMoreSpecificMatch = filteredNavItems.some(
+        item => item.path !== path && location.pathname.startsWith(item.path) && item.path.length > path.length
+      );
+      return !hasMoreSpecificMatch;
+    }
+
+    return false;
   };
 
   return (
