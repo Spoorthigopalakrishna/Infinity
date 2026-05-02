@@ -357,6 +357,22 @@
     background-clip: text;
   }
 
+  /* Accessibility: global focus utilities */
+  .focus-ring {
+    outline: none;
+  }
+
+  .focus-ring:focus {
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.18);
+    border-radius: 0.5rem;
+  }
+
+  .focus-visible-ring:focus-visible {
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.25);
+    outline: none;
+    border-radius: 0.5rem;
+  }
+
   .delay-75 {
     animation-delay: 75ms;
   }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { MessageSquare, Plus, Search, Filter } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 interface SupportTicket {
@@ -87,10 +88,10 @@ const StaffSupportPage: React.FC = () => {
           <h1 className="text-3xl font-display font-bold text-foreground">Support Tickets</h1>
           <p className="text-muted-foreground mt-2">Manage patient support requests</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium">
+        <Button variant="default" className="flex items-center gap-2">
           <Plus className="h-4 w-4" />
           New Ticket
-        </button>
+        </Button>
       </div>
 
       {/* Filters */}
@@ -107,10 +108,10 @@ const StaffSupportPage: React.FC = () => {
             />
           </div>
           <div className="flex gap-2">
-            <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-foreground hover:bg-muted transition-colors">
+            <Button variant="outline" className="flex items-center gap-2">
               <Filter className="h-4 w-4" />
               Filter
-            </button>
+            </Button>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
@@ -144,7 +145,7 @@ const StaffSupportPage: React.FC = () => {
               {filteredTickets.map((ticket) => (
                 <tr key={ticket.id} className="border-b border-border hover:bg-muted/50 transition-colors">
                   <td className="px-6 py-4 text-sm text-foreground font-medium">#{ticket.id}</td>
-                  <td className="px-6 py-4 text-sm text-foreground">{ticket.patientName}</td>
+                  <td className="px-6 py-4 text-sm text-foreground truncate">{ticket.patientName}</td>
                   <td className="px-6 py-4 text-sm text-foreground max-w-xs truncate">{ticket.subject}</td>
                   <td className="px-6 py-4 text-center">
                     <span className={`px-3 py-1 rounded-full text-xs font-medium ${getPriorityColor(ticket.priority)}`}>
@@ -163,9 +164,7 @@ const StaffSupportPage: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <button className="text-primary hover:underline text-sm font-medium">
-                      Open
-                    </button>
+                    <Button variant="link" size="sm">Open</Button>
                   </td>
                 </tr>
               ))}

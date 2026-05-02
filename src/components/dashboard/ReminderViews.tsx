@@ -1,268 +1,135 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { addDays, differenceInCalendarDays, format, formatDistanceToNowStrict, isToday, parseISO } from 'date-fns';
-import { AlertTriangle, CheckCircle2, Eye, Repeat } from 'lucide-react';
+import { differenceInCalendarDays, format, isToday, parseISO } from 'date-fns';
+import { AlertTriangle, Bell, Calendar, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useNavigate } from 'react-router-dom';
 import reminderService from '@/services/reminderService';
 import type { Reminder } from '@/types';
 
-const priorityMetadata = {
-  low: { label: 'Low', ring: 'bg-emerald-500', bg: 'bg-emerald-500/15', text: 'text-emerald-700' },
-  medium: { label: 'Medium', ring: 'bg-amber-500', bg: 'bg-amber-500/15', text: 'text-amber-700' },
-  high: { label: 'High', ring: 'bg-destructive/90', bg: 'bg-destructive/15', text: 'text-destructive' },
-  critical: { label: 'Critical', ring: 'bg-red-600', bg: 'bg-red-600/15', text: 'text-red-700' },
+const statusColorMap = {
+  upcoming: 'bg-primary/10 text-primary border-primary/20',
+  'due-today': 'bg-warning/10 text-warning border-warning/20',
+  overdue: 'bg-destructive/10 text-destructive border-destructive/20',
+  completed: 'bg-success/10 text-success border-success/20',
+  snoozed: 'bg-muted text-muted-foreground border-border',
 } as const;
 
-const sectionTitles = {
-  today: 'Today',
-  next7: 'আগামী 7 days',
-  later: 'Later',
-} as const;
+type ExStatus = keyof typeof statusColorMap;
 
-type ReminderGroupKey = keyof typeof sectionTitles;
-
-type GroupedReminders = Record<ReminderGroupKey, Reminder[]>;
-
-const groupReminders = (items: Reminder[]): GroupedReminders => {
-  const groups: GroupedReminders = { today: [], next7: [], later: [] };
+const getStatusForReminder = (reminder: Reminder): ExStatus => {
+  if (reminder.status === 'completed' || reminder.status === 'snoozed') {
+    return reminder.status;
+  }
+  const dueDate = parseISO(reminder.dueDate);
   const now = new Date();
 
-  items.forEach((reminder) => {
-    const dueDate = parseISO(reminder.dueDate);
-    const dayDiff = differenceInCalendarDays(dueDate, now);
-
-    if (isToday(dueDate)) {
-      groups.today.push(reminder);
-    } else if (dayDiff > 0 && dayDiff <= 7) {
-      groups.next7.push(reminder);
-    } else {
-      groups.later.push(reminder);
-    }
-  });
-
-  return groups;
-};
-
-const formatDueDate = (dateString: string) => {
-  const date = parseISO(dateString);
-  return `${format(date, 'MMM d, yyyy')} · ${formatDistanceToNowStrict(date, { addSuffix: true })}`;
+  if (isToday(dueDate)) {
+    return 'due-today';
+  } else if (dueDate < now) {
+    return 'overdue';
+  }
+  return 'upcoming';
 };
 
 const ReminderViews: React.FC<{ patientId?: string }> = ({ patientId }) => {
+  const navigate = useNavigate();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['reminders', patientId],
     queryFn: () => reminderService.getReminders(patientId),
     staleTime: 1000 * 60 * 5,
   });
+
   const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [activeDetailId, setActiveDetailId] = useState<string | null>(null);
 
   useEffect(() => {
     if (Array.isArray(data)) {
-      setReminders(data);
+      // Sort to show overdue / due-today first, then upcoming.
+      const activeReminders = data.filter(r => r.status !== 'completed' && r.status !== 'snoozed');
+      activeReminders.sort((a, b) => parseISO(a.dueDate).getTime() - parseISO(b.dueDate).getTime());
+
+      // Keep only top 4 for dashboard preview
+      setReminders(activeReminders.slice(0, 4));
     }
   }, [data]);
 
-  const counts = useMemo(
-    () => ({
-      total: reminders.length,
-      urgent: reminders.filter((reminder) => reminder.priority === 'critical' || reminder.priority === 'high').length,
-    }),
-    [reminders],
-  );
-
-  const groupedReminders = useMemo(() => groupReminders(reminders), [reminders]);
-
-  const handleMarkCompleted = (id: string) => {
-    setReminders((current) =>
-      current.map((reminder) =>
-        reminder.id === id ? { ...reminder, status: 'completed' } : reminder,
-      ),
-    );
-  };
-
-  const handleSnooze = (id: string) => {
-    setReminders((current) =>
-      current.map((reminder) => {
-        if (reminder.id !== id) return reminder;
-
-        return {
-          ...reminder,
-          dueDate: addDays(parseISO(reminder.dueDate), 3).toISOString(),
-          status: 'snoozed',
-        };
-      }),
-    );
-  };
-
-  const handleToggleDetails = (id: string) => {
-    setActiveDetailId((current) => (current === id ? null : id));
-  };
-
   return (
-    <Card className="min-h-[420px]">
-      <CardHeader className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="text-lg">Care Reminders</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Your upcoming follow-ups, medication reminders, and checkups.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 items-center">
-            <Badge variant="secondary">{counts.total} reminders</Badge>
-            <span className="rounded-full border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-              Urgent {counts.urgent}
-            </span>
-          </div>
+    <Card className="h-full flex flex-col">
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <div className="space-y-1">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Bell className="h-5 w-5 text-primary" />
+            Upcoming Reminders
+          </CardTitle>
         </div>
+        <Button variant="ghost" size="sm" className="hidden sm:flex" onClick={() => navigate('/doctor/reminders')}>
+          View All <ChevronRight className="ml-1 h-4 w-4" />
+        </Button>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="flex-1 flex flex-col pt-4">
         {isLoading ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {[...Array(3)].map((_, index) => (
-              <div key={index} className="rounded-3xl border border-border bg-muted/20 p-5 animate-pulse h-28" />
+              <div key={index} className="rounded-xl border border-border bg-muted/20 p-3 animate-pulse h-16" />
             ))}
           </div>
         ) : isError ? (
-          <div className="rounded-3xl border border-destructive/20 bg-destructive/10 p-6 text-destructive">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5" />
-              <div>
-                <p className="font-semibold">Unable to load reminders</p>
-                <p className="text-sm text-muted-foreground">Please refresh or check your network connection.</p>
-              </div>
-            </div>
+          <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-destructive flex items-center gap-3">
+            <AlertTriangle className="h-5 w-5" />
+            <p className="text-sm font-medium">Failed to load reminders</p>
           </div>
         ) : reminders.length === 0 ? (
-          <div className="rounded-3xl border border-border bg-card/80 p-8 text-center">
-            <p className="text-lg font-semibold text-foreground">No upcoming reminders</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Once follow-up or care reminders are generated, they will appear here grouped by due date.
-            </p>
+          <div className="flex-1 flex flex-col items-center justify-center text-center p-6 bg-muted/10 rounded-xl border border-dashed border-border">
+            <Bell className="h-8 w-8 text-muted-foreground mb-3 opacity-50" />
+            <p className="text-sm font-medium text-foreground">No upcoming reminders</p>
+            <p className="text-xs text-muted-foreground mt-1">You're all caught up!</p>
           </div>
         ) : (
-          Object.entries(groupedReminders).map(([groupKey, groupItems]) => {
-            const key = groupKey as ReminderGroupKey;
-            if (!groupItems.length) return null;
+          <div className="space-y-3">
+            {reminders.map((reminder) => {
+              const statusKey = getStatusForReminder(reminder);
+              const statusDisplay = statusKey === 'due-today' ? 'Due Today' : statusKey.charAt(0).toUpperCase() + statusKey.slice(1);
+              const colorClasses = statusColorMap[statusKey] || statusColorMap.upcoming;
 
-            return (
-              <div key={key} className="space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                      {sectionTitles[key]}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">{groupItems.length} reminder{groupItems.length > 1 ? 's' : ''}</p>
+              return (
+                <div
+                  key={reminder.id}
+                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/20 transition-all shadow-sm"
+                >
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <div className={cn("shrink-0 h-10 w-10 rounded-full flex items-center justify-center", colorClasses.replace('border-', 'ring-1 ring-'))}>
+                      <Calendar className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 pr-4">
+                      <p className="text-sm font-medium text-foreground truncate">
+                        <span className="font-semibold">{reminder.patientName || 'Patient'}</span>
+                        <span className="text-muted-foreground mx-1.5">•</span>
+                        {reminder.type.replace('-', ' ')}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center">
+                        {statusKey === 'due-today' || statusKey === 'overdue'
+                          ? <span className={cn('font-medium mr-1', statusKey === 'overdue' ? 'text-destructive' : 'text-warning')}>{statusDisplay}</span>
+                          : <span className="mr-1">{format(parseISO(reminder.dueDate), 'MMM d, yyyy')}</span>}
+                      </p>
+                    </div>
                   </div>
-                  <Badge variant="outline">{sectionTitles[key]}</Badge>
+
+                  <Badge variant="outline" className={cn("shrink-0 w-fit text-[10px] uppercase font-bold tracking-wider", colorClasses)}>
+                    {statusKey === 'due-today' ? 'Today' : statusKey}
+                  </Badge>
                 </div>
-
-                <div className="space-y-3">
-                  {groupItems.map((reminder) => {
-                    const priority = priorityMetadata[reminder.priority];
-                    const isUrgent = reminder.priority === 'high' || reminder.priority === 'critical';
-                    const isActiveDetail = activeDetailId === reminder.id;
-
-                    return (
-                      <div
-                        key={reminder.id}
-                        className={cn(
-                          'rounded-3xl border p-4 transition-all',
-                          isUrgent
-                            ? 'border-destructive/30 bg-destructive/10 shadow-destructive/5'
-                            : 'border-border bg-card hover:border-primary/30',
-                        )}
-                      >
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-foreground truncate">
-                              {patientId ? reminder.type.replace('-', ' ').toUpperCase() : reminder.patientName}
-                            </p>
-                            <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                              <Badge className="uppercase tracking-[0.2em]" variant="secondary">
-                                {reminder.type.replace('-', ' ')}
-                              </Badge>
-                              <span className="rounded-full px-2 py-1 text-xs font-medium text-muted-foreground border border-border">
-                                {priority.label}
-                              </span>
-                            </div>
-                            <p className="mt-3 text-sm text-muted-foreground">{formatDueDate(reminder.dueDate)}</p>
-                          </div>
-
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className={cn('inline-flex h-2.5 w-2.5 rounded-full', priority.ring)} />
-                            <Badge
-                              variant={
-                                reminder.status === 'completed'
-                                  ? 'default'
-                                  : reminder.status === 'snoozed'
-                                  ? 'secondary'
-                                  : 'outline'
-                              }
-                            >
-                              {reminder.status}
-                            </Badge>
-                          </div>
-                        </div>
-
-                        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <p className="text-sm leading-6 text-muted-foreground min-w-0">
-                            {reminder.notes || 'No extra details available for this reminder.'}
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            <Button variant="ghost" size="sm" onClick={() => handleToggleDetails(reminder.id)}>
-                              <Eye className="h-4 w-4" />
-                              Details
-                            </Button>
-                            {reminder.status !== 'completed' && (
-                              <>
-                                <Button variant="secondary" size="sm" onClick={() => handleSnooze(reminder.id)}>
-                                  <Repeat className="h-4 w-4" />
-                                  Snooze
-                                </Button>
-                                <Button variant="default" size="sm" onClick={() => handleMarkCompleted(reminder.id)}>
-                                  <CheckCircle2 className="h-4 w-4" />
-                                  Complete
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        {isActiveDetail && (
-                          <div className="mt-4 rounded-2xl border border-border bg-muted/10 p-4 text-sm text-muted-foreground">
-                            <div className="flex flex-col gap-2">
-                              <div className="flex items-center gap-2">
-                                <span className={cn('inline-flex h-2.5 w-2.5 rounded-full', priority.bg)} />
-                                <span className={priority.text}>{priority.label} priority</span>
-                              </div>
-                              <p>
-                                <span className="font-semibold text-foreground">Reminder type:</span> {reminder.type.replace('-', ' ')}
-                              </p>
-                              <p>
-                                <span className="font-semibold text-foreground">Due date:</span> {format(parseISO(reminder.dueDate), 'EEEE, MMM d, yyyy')}
-                              </p>
-                              {reminder.visitId && (
-                                <p>
-                                  <span className="font-semibold text-foreground">Visit ID:</span> {reminder.visitId}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
+
+        <Button variant="outline" className="w-full mt-4 sm:hidden" onClick={() => navigate('/doctor/reminders')}>
+          View All Reminders
+        </Button>
       </CardContent>
     </Card>
   );

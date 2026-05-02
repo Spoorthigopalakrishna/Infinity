@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Activity, Clock, AlertCircle, Zap } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface StatCard {
   label: string;
@@ -64,9 +65,9 @@ const StaffDashboard: React.FC = () => {
           const Icon = stat.icon;
           return (
             <div
-              key={stat.label}
-              className="bg-card rounded-xl border border-border p-6 shadow-sm hover:shadow-md transition-shadow"
-            >
+                key={stat.label}
+                className="bg-card rounded-xl border border-border p-6 shadow-sm hover:shadow-md transition-shadow min-w-0"
+              >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-medium text-muted-foreground">
                   {stat.label}
@@ -87,24 +88,26 @@ const StaffDashboard: React.FC = () => {
           Quick Actions
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <button 
-            onClick={() => navigate('/staff/queue')}
-            className="px-4 py-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium"
-          >
-            Check Queue
-          </button>
-          <button 
-            onClick={() => navigate('/staff/support')}
-            className="px-4 py-3 rounded-lg border border-border text-foreground hover:bg-muted transition-colors font-medium"
-          >
-            View Appointments
-          </button>
-          <button className="px-4 py-3 rounded-lg border border-border text-foreground hover:bg-muted transition-colors font-medium">
-            Manage Schedule
-          </button>
-          <button className="px-4 py-3 rounded-lg border border-border text-foreground hover:bg-muted transition-colors font-medium">
-            Reports
-          </button>
+          <div className="min-w-0">
+            <Button onClick={() => navigate('/staff/queue')} variant="default" className="w-full">
+              Check Queue
+            </Button>
+          </div>
+          <div className="min-w-0">
+            <Button onClick={() => navigate('/staff/support')} variant="secondary" className="w-full">
+              View Appointments
+            </Button>
+          </div>
+          <div className="min-w-0">
+            <Button variant="secondary" className="w-full">
+              Manage Schedule
+            </Button>
+          </div>
+          <div className="min-w-0">
+            <Button variant="secondary" className="w-full">
+              Reports
+            </Button>
+          </div>
         </div>
       </div>
 

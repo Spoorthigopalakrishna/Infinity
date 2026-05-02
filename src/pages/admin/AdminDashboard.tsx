@@ -175,7 +175,7 @@ const AdminDashboard: React.FC = () => {
                 <tbody>
                   {staffAvailabilityData.map((staff, index) => (
                     <tr key={index} className="border-b border-border/50">
-                      <td className="py-2">{staff.department}</td>
+                      <td className="py-2 truncate">{staff.department}</td>
                       <td className="py-2">{staff.available}</td>
                       <td className="py-2">{staff.total}</td>
                       <td className="py-2">

@@ -76,7 +76,7 @@ const RescheduleDialog: React.FC<RescheduleDialogProps> = ({
   // Generate available time slots (9 AM to 5 PM, 30-minute intervals)
   const timeSlots = [];
   for (let h = 9; h < 17; h++) {
-    for (let m of [0, 30]) {
+    for (const m of [0, 30]) {
       const hour = String(h).padStart(2, '0');
       const minute = String(m).padStart(2, '0');
       timeSlots.push(`${hour}:${minute}`);

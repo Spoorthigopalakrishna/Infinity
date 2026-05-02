@@ -22,6 +22,9 @@ import RegisterPage from "@/pages/RegisterPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminUsersPage from "@/pages/admin/AdminUsersPage";
 import AdminProfilePage from "@/pages/admin/AdminProfilePage";
+import AdminAppointmentsPage from "@/pages/admin/AdminAppointmentsPage";
+import AdminReportsPage from "@/pages/admin/AdminReportsPage";
+
 
 // Doctor pages
 import DoctorDashboard from "@/pages/doctor/DoctorDashboard";
@@ -31,6 +34,8 @@ import PatientEditPage from "@/pages/doctor/PatientEditPage";
 import DoctorAppointmentsPage from "@/pages/doctor/DoctorAppointmentsPage";
 import DoctorRecordsPage from "@/pages/doctor/DoctorRecordsPage";
 import DoctorProfilePage from "@/pages/doctor/DoctorProfilePage";
+import RemindersManagementPage from "@/pages/doctor/RemindersManagementPage";
+import DoctorQueuePage from "@/pages/doctor/DoctorQueuePage";
 
 // Staff pages
 import StaffDashboard from "@/pages/staff/StaffDashboard";
@@ -85,15 +90,16 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <AppointmentProvider>
-            <Routes>
-              {/* ==================== Public Routes ==================== */}
-              <Route path="/" element={<Navigate to="/login" replace />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignupPage />} />
-              <Route path="/register" element={<RegisterPage />} />
+            <main id="main-content" role="main">
+              <Routes>
+                {/* ==================== Public Routes ==================== */}
+                <Route path="/" element={<Navigate to="/login" replace />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/signup" element={<SignupPage />} />
+                <Route path="/register" element={<RegisterPage />} />
 
-              {/* ==================== Admin Dashboard Routes ==================== */}
-              {/* 
+                {/* ==================== Admin Dashboard Routes ==================== */}
+                {/* 
                 Admin Portal Features:
                 - User management (AdminUsersPage)
                 - Dashboard overview (AdminDashboard)
@@ -101,23 +107,25 @@ const App = () => (
                 - Reports (future expansion)
                 - Appointments oversight (future expansion)
               */}
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute allowedRoles={["admin"]}>
-                    <AdminDashboardLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<AdminDashboard />} />
-                <Route path="users" element={<AdminUsersPage />} />
-                <Route path="profile" element={<AdminProfilePage />} />
-                <Route path="reports" element={<AdminDashboard />} />
-                <Route path="appointments" element={<AdminDashboard />} />
-              </Route>
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute allowedRoles={["admin"]}>
+                      <AdminDashboardLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<AdminDashboard />} />
+                  <Route path="users" element={<AdminUsersPage />} />
+                  <Route path="profile" element={<AdminProfilePage />} />
+                  <Route path="settings" element={<AdminProfilePage />} />
+                  <Route path="reports" element={<AdminReportsPage />} />
+                  <Route path="appointments" element={<AdminAppointmentsPage />} />
+                </Route>
 
-              {/* ==================== Doctor Dashboard Routes ==================== */}
-              {/* 
+
+                {/* ==================== Doctor Dashboard Routes ==================== */}
+                {/* 
                 Doctor Portal Features:
                 - Schedule management (DoctorSchedulePage)
                 - Patient list (DoctorPatientsPage)
@@ -125,79 +133,85 @@ const App = () => (
                 - Patient records (DoctorRecordsPage)
                 - Profile management (DoctorProfilePage)
               */}
-              <Route
-                path="/doctor"
-                element={
-                  <ProtectedRoute allowedRoles={["doctor"]}>
-                    <DoctorDashboardLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<DoctorDashboard />} />
-                <Route path="schedule" element={<DoctorSchedulePage />} />
-                <Route path="patients" element={<DoctorPatientsPage />} />
-                <Route path="patients/:id/edit" element={<PatientEditPage />} />
-                <Route path="appointments" element={<DoctorAppointmentsPage />} />
-                <Route path="messages" element={<ChatPage />} />
-                <Route path="records" element={<DoctorRecordsPage />} />
-                <Route path="profile" element={<DoctorProfilePage />} />
-              </Route>
+                <Route
+                  path="/doctor"
+                  element={
+                    <ProtectedRoute allowedRoles={["doctor"]}>
+                      <DoctorDashboardLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<DoctorDashboard />} />
+                  <Route path="schedule" element={<DoctorSchedulePage />} />
+                  <Route path="patients" element={<DoctorPatientsPage />} />
+                  <Route path="patients/:id/edit" element={<PatientEditPage />} />
+                  <Route path="appointments" element={<DoctorAppointmentsPage />} />
+                  <Route path="queue" element={<DoctorQueuePage />} />
+                  <Route path="reminders" element={<RemindersManagementPage />} />
+                  <Route path="messages" element={<ChatPage />} />
+                  <Route path="records" element={<DoctorRecordsPage />} />
+                  <Route path="profile" element={<DoctorProfilePage />} />
+                  <Route path="settings" element={<DoctorProfilePage />} />
+                </Route>
 
-              {/* ==================== Staff Dashboard Routes ==================== */}
-              {/* 
+                {/* ==================== Staff Dashboard Routes ==================== */}
+                {/* 
                 Staff Portal Features:
                 - Patient queue management (PatientQueuePage)
                 - Support ticket handling (StaffSupportPage)
                 - Profile management (StaffProfilePage)
               */}
-              <Route
-                path="/staff"
-                element={
-                  <ProtectedRoute allowedRoles={["staff"]}>
-                    <StaffDashboardLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<StaffDashboard />} />
-                <Route path="queue" element={<PatientQueuePage />} />
-                <Route path="support" element={<StaffSupportPage />} />
-                <Route path="profile" element={<StaffProfilePage />} />
-              </Route>
+                <Route
+                  path="/staff"
+                  element={
+                    <ProtectedRoute allowedRoles={["staff"]}>
+                      <StaffDashboardLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<StaffDashboard />} />
+                  <Route path="queue" element={<PatientQueuePage />} />
+                  <Route path="support" element={<StaffSupportPage />} />
+                  <Route path="profile" element={<StaffProfilePage />} />
+                  <Route path="settings" element={<StaffProfilePage />} />
+                </Route>
 
-              {/* ==================== Patient Dashboard Routes ==================== */}
-              {/* 
+                {/* ==================== Patient Dashboard Routes ==================== */}
+                {/* 
                 Patient Portal Features:
                 - View appointments (PatientAppointmentsPage)
                 - Book appointments (BookAppointmentPage)
                 - Medical records (PatientRecordsPage)
                 - Profile management (PatientProfilePage)
               */}
-              <Route
-                path="/patient"
-                element={
-                  <ProtectedRoute allowedRoles={["patient"]}>
-                    <PatientDashboardLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route path="interactive-calendar" element={<InteractiveCalendarDemoPage />} />
-                <Route index element={<PatientDashboard />} />
-                <Route path="symptom-checker" element={<PatientSymptomCheckerPage />} />
-                <Route path="appointments" element={<PatientAppointmentsPage />} />
-                <Route path="appointments/book" element={<BookAppointmentPage />} />
-                <Route path="messages" element={<ChatPage />} />
-                <Route path="records" element={<PatientRecordsPage />} />
-                <Route path="medical-records" element={<PatientMedicalRecordsPage />} />
-                <Route path="profile" element={<PatientProfilePage />} />
-                <Route path="privacy" element={<PrivacyDataControlPage />} />
-              </Route>
+                <Route
+                  path="/patient"
+                  element={
+                    <ProtectedRoute allowedRoles={["patient"]}>
+                      <PatientDashboardLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route path="interactive-calendar" element={<InteractiveCalendarDemoPage />} />
+                  <Route index element={<PatientDashboard />} />
+                  <Route path="symptom-checker" element={<PatientSymptomCheckerPage />} />
+                  <Route path="appointments" element={<PatientAppointmentsPage />} />
+                  <Route path="appointments/book" element={<BookAppointmentPage />} />
+                  <Route path="messages" element={<ChatPage />} />
+                  <Route path="records" element={<PatientRecordsPage />} />
+                  <Route path="medical-records" element={<PatientMedicalRecordsPage />} />
+                  <Route path="profile" element={<PatientProfilePage />} />
+                  <Route path="settings" element={<PatientProfilePage />} />
+                  <Route path="privacy" element={<PrivacyDataControlPage />} />
+                </Route>
 
-              {/* ==================== Patient Profile Completion Route ==================== */}
-              <Route path="/complete-profile" element={<PatientProfileCompletionPage />} />
+                {/* ==================== Patient Profile Completion Route ==================== */}
+                <Route path="/complete-profile" element={<PatientProfileCompletionPage />} />
 
-              {/* ==================== Catch-all Route ==================== */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+                {/* ==================== Catch-all Route ==================== */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </main>
           </AppointmentProvider>
         </AuthProvider>
       </BrowserRouter>

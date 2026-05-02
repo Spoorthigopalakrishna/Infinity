@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, User, Phone, Stethoscope, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import infinityLogo from '@/assets/logo.png';
 import { toast } from 'sonner';
 import type { UserRole } from '@/types';
@@ -186,13 +187,16 @@ const SignupPage: React.FC = () => {
                                     className={cn('input-medical pl-12 pr-12', errors.password && 'border-destructive focus:ring-destructive')}
                                     placeholder="••••••••"
                                 />
-                                <button
+                                <Button
                                     type="button"
+                                    variant="ghost"
+                                    size="icon"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                                 >
                                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                                </button>
+                                </Button>
                             </div>
                             {errors.password && <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>}
                         </div>
@@ -207,20 +211,24 @@ const SignupPage: React.FC = () => {
                                     className={cn('input-medical pl-12 pr-12', errors.confirmPassword && 'border-destructive focus:ring-destructive')}
                                     placeholder="••••••••"
                                 />
-                                <button
+                                <Button
                                     type="button"
+                                    variant="ghost"
+                                    size="icon"
                                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+                                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                                 >
                                     {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                                </button>
+                                </Button>
                             </div>
                             {errors.confirmPassword && <p className="mt-1 text-sm text-destructive">{errors.confirmPassword.message}</p>}
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-foreground mb-3">Select Your Role</label>
+                            <label htmlFor="signup-role" className="block text-sm font-medium text-foreground mb-3">Select Your Role</label>
                             <select
+                                id="signup-role"
                                 {...register('role')}
                                 className={cn(
                                   'w-full px-4 py-3 rounded-lg border-2 bg-card text-foreground transition-all',
@@ -238,10 +246,10 @@ const SignupPage: React.FC = () => {
                             {errors.role && <p className="mt-2 text-sm text-destructive">{errors.role.message}</p>}
                         </div>
 
-                        <button
+                        <Button
                             type="submit"
                             disabled={isLoading}
-                            className="btn-primary w-full py-3 text-base mt-2"
+                            className="w-full py-3 text-base mt-2"
                         >
                             {isLoading ? (
                                 <div className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
@@ -251,7 +259,7 @@ const SignupPage: React.FC = () => {
                                     <ArrowRight className="h-5 w-5" />
                                 </>
                             )}
-                        </button>
+                        </Button>
                     </form>
 
                     <p className="mt-6 text-center text-muted-foreground">

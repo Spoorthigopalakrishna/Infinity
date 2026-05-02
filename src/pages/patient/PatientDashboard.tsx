@@ -37,62 +37,11 @@ import StatCard from '@/components/dashboard/StatCard';
 import AppointmentCard from '@/components/dashboard/AppointmentCard';
 import userService from '@/services/userService';
 import appointmentService from '@/services/appointmentService';
-import CalendarView from '@/components/calendar/CalendarView';
 import PatientHealthTrendVisualization from '@/components/health/PatientHealthTrendVisualization';
 import { RealTimeProvider } from '@/contexts/RealTimeContext';
 import ReminderViews from '@/components/dashboard/ReminderViews';
 import type { DashboardStats, Appointment, Patient } from '@/types';
 
-// Simple doctor selector + wrapper mounted in Overview
-const DoctorSelector: React.FC = () => {
-  const [doctors, setDoctors] = React.useState<any[]>([]);
-  const [selected, setSelected] = React.useState<string>('');
-
-  React.useEffect(() => {
-    (async () => {
-      try {
-        const d = await appointmentService.getDoctors();
-        if (Array.isArray(d) && d.length > 0) {
-          setDoctors(d);
-          setSelected(d[0]?.id || '');
-        }
-      } catch (error) {
-        console.error('Error loading doctors:', error);
-      }
-    })();
-  }, []);
-
-  React.useEffect(() => {
-    sessionStorage.setItem('selected_doctor', selected || '');
-  }, [selected]);
-
-  if (!doctors.length) {
-    return <div className="text-sm text-muted-foreground">Loading doctors...</div>;
-  }
-
-  return (
-    <select value={selected} onChange={e => setSelected(e.target.value)} className="w-full p-2 border rounded">
-      {doctors.map(d => (
-        <option key={d.id} value={d.id}>{d.firstName} {d.lastName} — {d.specialization}</option>
-      ))}
-    </select>
-  );
-};
-
-const CalendarViewWrapper: React.FC = () => {
-  const [doctorId, setDoctorId] = React.useState<string>(sessionStorage.getItem('selected_doctor') || '');
-
-  React.useEffect(() => {
-    const v = sessionStorage.getItem('selected_doctor') || '';
-    setDoctorId(v);
-  }, []);
-
-  if (!doctorId) {
-    return <div className="text-sm text-muted-foreground">Select a doctor to view slots.</div>;
-  }
-
-  return <CalendarView doctorId={doctorId} role="patient" />;
-};
 
 interface TabConfig {
   id: string;
@@ -223,39 +172,49 @@ const PatientDashboard: React.FC = () => {
           <h1 className="text-2xl font-display font-bold text-foreground">Patient Dashboard</h1>
           <p className="text-muted-foreground">Manage your health and appointments</p>
         </div>
-        <Link to="/patient/appointments/book" className="btn-primary">
-          <Plus className="h-5 w-5" />
-          Book Appointment
-        </Link>
+        <Button asChild variant="default">
+          <Link to="/patient/appointments/book" className="inline-flex items-center gap-2">
+            <Plus className="h-5 w-5" />
+            Book Appointment
+          </Link>
+        </Button>
       </div>
 
       {/* Stats Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Appointments"
-          value={stats?.totalAppointments || 0}
-          icon={Calendar}
-          variant="primary"
-        />
-        <StatCard
-          title="Upcoming"
-          value={stats?.upcomingAppointments || 0}
-          icon={Clock}
-          variant="info"
-        />
-        <StatCard
-          title="Completed"
-          value={stats?.completedAppointments || 0}
-          icon={TrendingUp}
-          variant="success"
-          isHighlighted
-        />
-        <StatCard
-          title="Medical Records"
-          value={8}
-          icon={FileText}
-          variant="primary"
-        />
+        <div className="min-w-0">
+          <StatCard
+            title="Total Appointments"
+            value={stats?.totalAppointments || 0}
+            icon={Calendar}
+            variant="primary"
+          />
+        </div>
+        <div className="min-w-0">
+          <StatCard
+            title="Upcoming"
+            value={stats?.upcomingAppointments || 0}
+            icon={Clock}
+            variant="info"
+          />
+        </div>
+        <div className="min-w-0">
+          <StatCard
+            title="Completed"
+            value={stats?.completedAppointments || 0}
+            icon={TrendingUp}
+            variant="success"
+            isHighlighted
+          />
+        </div>
+        <div className="min-w-0">
+          <StatCard
+            title="Medical Records"
+            value={8}
+            icon={FileText}
+            variant="primary"
+          />
+        </div>
       </div>
 
       {/* Upcoming Appointments */}
@@ -270,10 +229,12 @@ const PatientDashboard: React.FC = () => {
           <div className="text-center py-8">
             <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground mb-4">No upcoming appointments</p>
-            <Link to="/patient/appointments/book" className="btn-primary">
-              <Plus className="h-5 w-5" />
-              Book Your First Appointment
-            </Link>
+            <Button asChild variant="default">
+              <Link to="/patient/appointments/book" className="inline-flex items-center gap-2">
+                <Plus className="h-5 w-5" />
+                Book Your First Appointment
+              </Link>
+            </Button>
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
@@ -941,8 +902,8 @@ const PatientDashboard: React.FC = () => {
                                 key={tab.id}
                                 onClick={() => handleTabNavigation(tab.id)}
                                 className={`w-full flex items-center gap-2 p-2 rounded text-sm transition-colors ${isActive
-                                    ? 'bg-primary/20 text-primary font-medium'
-                                    : 'text-foreground hover:bg-accent'
+                                  ? 'bg-primary/20 text-primary font-medium'
+                                  : 'text-foreground hover:bg-accent'
                                   }`}
                               >
                                 <Icon className="h-4 w-4 flex-shrink-0" />
@@ -1021,21 +982,7 @@ const PatientDashboard: React.FC = () => {
               {/* Tab Contents */}
               <TabsContent value="overview" className="mt-6">
                 <OverviewTab />
-                {/* Booking widget: quick find slots */}
-                <div className="mt-6">
-                  <div className="bg-card rounded-xl border border-border p-6">
-                    <h3 className="font-display font-semibold text-lg mb-4">Find Available Slots</h3>
-                    <div className="grid gap-4 md:grid-cols-3">
-                      <div className="md:col-span-1">
-                        <p className="text-sm text-muted-foreground mb-2">Select Doctor</p>
-                        <DoctorSelector />
-                      </div>
-                      <div className="md:col-span-2">
-                        <CalendarViewWrapper />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+
               </TabsContent>
               <TabsContent value="identification">
                 <PatientIdentificationTab />

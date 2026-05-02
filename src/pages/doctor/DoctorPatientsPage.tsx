@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Users, Search, Eye, Trash2, Plus, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { usePatients, useDeletePatient } from '@/hooks/usePatients';
@@ -87,12 +88,9 @@ const DoctorPatientsPage: React.FC = () => {
       <div className="p-6">
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4">
           <div className="mb-4 font-semibold text-destructive">Failed to load patients</div>
-          <button 
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-            onClick={() => refetch()}
-          >
+          <Button onClick={() => refetch()} variant="default">
             Retry
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -121,13 +119,10 @@ const DoctorPatientsPage: React.FC = () => {
             className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
           />
         </div>
-        <button 
-          onClick={() => navigate('/patient/form')}
-          className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-medium whitespace-nowrap"
-        >
+        <Button onClick={() => navigate('/patient/form')} variant="default" className="flex items-center gap-2">
           <Plus className="h-5 w-5" />
           Add Patient
-        </button>
+        </Button>
       </div>
 
       {/* Patients Table */}
@@ -149,40 +144,33 @@ const DoctorPatientsPage: React.FC = () => {
                 filtered.map((p) => (
                   <tr key={p.id} className="hover:bg-muted-foreground/2 transition-colors">
                     <td className="px-4 py-3 text-sm font-mono text-muted-foreground">{p.id}</td>
-                    <td className="px-4 py-3 font-medium text-foreground">{p.firstName} {p.lastName}</td>
+                    <td className="px-4 py-3 font-medium text-foreground truncate">{p.firstName} {p.lastName}</td>
                     <td className="px-4 py-3 text-sm capitalize text-muted-foreground">{p.gender || '—'}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                       {p.dateOfBirth ? new Date(p.dateOfBirth).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}
                     </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">{p.phone || '—'}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground truncate">{p.phone || '—'}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-center gap-2">
-                        <button 
-                          onClick={() => handleViewDetails(p)}
-                          title="View details"
-                          className="p-2 rounded-md bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 transition-colors"
-                        >
+                        <Button variant="ghost" size="icon" aria-label="View details" onClick={() => handleViewDetails(p)}>
                           <Eye className="h-4 w-4" />
-                        </button>
-                        <button 
-                          onClick={() => navigate(`/doctor/patients/${p.id}/edit`)}
-                          title="Edit patient"
-                          className="p-2 rounded-md bg-green-500/10 text-green-600 hover:bg-green-500/20 transition-colors"
-                        >
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label="Edit patient" onClick={() => navigate(`/doctor/patients/${p.id}/edit`)}>
                           <ChevronRight className="h-4 w-4" />
-                        </button>
-                        <button 
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete ${p.firstName} ${p.lastName}`}
                           onClick={() => confirmDelete(p)}
                           disabled={deletingId === p.id}
-                          title="Delete patient"
-                          className="p-2 rounded-md bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {deletingId === p.id ? (
                             <div className="h-4 w-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
                           ) : (
                             <Trash2 className="h-4 w-4" />
                           )}
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -196,12 +184,9 @@ const DoctorPatientsPage: React.FC = () => {
                         {q ? 'No patients match your search' : 'No patients found'}
                       </p>
                       {q && (
-                        <button 
-                          onClick={() => setQ('')}
-                          className="text-sm text-primary hover:underline"
-                        >
+                        <Button variant="link" onClick={() => setQ('')}>
                           Clear search
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </td>

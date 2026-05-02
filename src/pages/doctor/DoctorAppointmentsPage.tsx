@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Stethoscope, Calendar, User } from 'lucide-react';
+import { Stethoscope, Calendar, User, Clock, FileText, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import appointmentService from '@/services/appointmentService';
 import type { Appointment } from '@/types';
 
@@ -51,34 +52,43 @@ const DoctorAppointmentsPage: React.FC = () => {
                   <div
                     key={consultation.id}
                     onClick={() => setSelectedConsultation(consultation)}
-                    className={`bg-card border rounded-lg p-6 cursor-pointer hover:shadow-md transition-all ${
-                      selectedConsultation?.id === consultation.id
-                        ? 'border-primary shadow-md'
-                        : 'border-border'
-                    }`}
+                    className={`glass-card rounded-xl p-5 cursor-pointer transition-all duration-300 hover:shadow-glow-sm hover:border-primary/40 ${selectedConsultation?.id === consultation.id
+                        ? 'border-primary shadow-glow-sm ring-1 ring-primary/20'
+                        : 'border-border/50'
+                      }`}
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between">
-                        <h3 className="font-semibold text-foreground">
-                          {consultation.patient?.firstName} {consultation.patient?.lastName}
-                        </h3>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
+                          <User className="h-6 w-6 text-primary" />
+                        </div>
+                        <div className="space-y-1">
+                          <h3 className="font-semibold text-foreground text-lg">
+                            {consultation.patient?.firstName} {consultation.patient?.lastName}
+                          </h3>
+                          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-1.5">
+                              <Calendar className="h-4 w-4 text-primary/70" />
+                              <span>{consultation.startTime} - {consultation.endTime}</span>
+                            </div>
+                            <span className="h-1 w-1 rounded-full bg-muted-foreground/30" />
+                            <span className="capitalize">{consultation.type}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4">
                         <span
-                          className={`text-sm px-3 py-1 rounded-full capitalize font-medium ${
-                            consultation.status === 'scheduled'
-                              ? 'bg-blue-100 text-blue-700'
+                          className={`badge-status ${consultation.status === 'scheduled'
+                              ? 'badge-scheduled'
                               : consultation.status === 'completed'
-                                ? 'bg-green-100 text-green-700'
-                                : 'bg-gray-100 text-gray-700'
-                          }`}
+                                ? 'badge-completed'
+                                : 'badge-cancelled'
+                            }`}
                         >
                           {consultation.status}
                         </span>
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4" />
-                          <span>{consultation.startTime} - {consultation.endTime}</span>
-                        </div>
+                        <ChevronRight className={`h-5 w-5 transition-transform duration-300 ${selectedConsultation?.id === consultation.id ? 'translate-x-1 text-primary' : 'text-muted-foreground/50'
+                          }`} />
                       </div>
                     </div>
                   </div>
@@ -89,48 +99,90 @@ const DoctorAppointmentsPage: React.FC = () => {
         </div>
 
         {/* Consultation details */}
-        <div className="bg-card border border-border rounded-lg p-6 h-fit">
+        <div className="glass-card rounded-xl p-6 h-fit border-primary/20 sticky top-6">
           {selectedConsultation ? (
-            <div className="space-y-6">
+            <div className="space-y-8">
               <div>
-                <h3 className="font-display font-semibold text-lg text-foreground mb-4">
+                <h3 className="font-display font-bold text-xl text-foreground mb-1">
                   Consultation Details
                 </h3>
+                <p className="text-sm text-muted-foreground">View and manage appointment info</p>
               </div>
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Patient</label>
-                  <p className="text-foreground font-medium">
-                    {selectedConsultation.patient?.firstName} {selectedConsultation.patient?.lastName}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Status</label>
-                  <p className="text-foreground capitalize">{selectedConsultation.status}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Appointment Time</label>
-                  <p className="text-foreground">{selectedConsultation.startTime} - {selectedConsultation.endTime}</p>
-                </div>
-                {selectedConsultation.notes && (
+
+              <div className="space-y-6">
+                <div className="flex items-start gap-4">
+                  <div className="h-10 w-10 rounded-lg bg-secondary/50 flex items-center justify-center border border-border">
+                    <User className="h-5 w-5 text-primary" />
+                  </div>
                   <div>
-                    <label className="text-sm font-medium text-muted-foreground">Notes</label>
-                    <p className="text-foreground text-sm">{selectedConsultation.notes}</p>
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1 block">Patient</label>
+                    <p className="text-foreground font-semibold text-lg">
+                      {selectedConsultation.patient?.firstName} {selectedConsultation.patient?.lastName}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="h-10 w-10 rounded-lg bg-secondary/50 flex items-center justify-center border border-border">
+                    <Clock className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1 block">Scheduled Time</label>
+                    <p className="text-foreground font-medium">
+                      {selectedConsultation.startTime} - {selectedConsultation.endTime}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="h-10 w-10 rounded-lg bg-secondary/50 flex items-center justify-center border border-border">
+                    <Stethoscope className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1 block">Status</label>
+                    <span
+                      className={`badge-status mt-1 ${selectedConsultation.status === 'scheduled'
+                          ? 'badge-scheduled'
+                          : selectedConsultation.status === 'completed'
+                            ? 'badge-completed'
+                            : 'badge-cancelled'
+                        }`}
+                    >
+                      {selectedConsultation.status}
+                    </span>
+                  </div>
+                </div>
+
+                {selectedConsultation.notes && (
+                  <div className="flex items-start gap-4">
+                    <div className="h-10 w-10 rounded-lg bg-secondary/50 flex items-center justify-center border border-border">
+                      <FileText className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1 block">Notes</label>
+                      <div className="p-3 bg-secondary/30 rounded-lg border border-border/50">
+                        <p className="text-foreground text-sm leading-relaxed">{selectedConsultation.notes}</p>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
-              <div className="grid gap-3">
-                <button className="w-full px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium">
+
+              <div className="grid gap-3 pt-4">
+                <Button className="btn-primary w-full shadow-lg">
                   Update Status
-                </button>
-                <button className="w-full px-4 py-2 rounded-lg border border-border text-foreground hover:bg-muted transition-colors font-medium">
-                  Add Notes
-                </button>
+                </Button>
+                <Button variant="outline" className="w-full border-primary/20 hover:bg-primary/5 text-foreground">
+                  Add Clinical Notes
+                </Button>
               </div>
             </div>
           ) : (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">Select a consultation to view details</p>
+            <div className="text-center py-12">
+              <div className="h-16 w-16 bg-muted/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-border/50">
+                <FileText className="h-8 w-8 text-muted-foreground/50" />
+              </div>
+              <p className="text-muted-foreground font-medium">Select a consultation to view detailed information</p>
             </div>
           )}
         </div>

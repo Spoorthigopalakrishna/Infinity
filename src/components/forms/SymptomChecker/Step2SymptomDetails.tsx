@@ -169,11 +169,10 @@ const Step2SymptomDetails: React.FC<Step2Props> = ({
                 className="w-full flex items-center justify-between p-5 hover:bg-secondary/30 transition"
               >
                 <div className="flex items-center gap-4 text-left flex-1">
-                  <div className={`w-3 h-3 rounded-full flex-shrink-0 transition-colors ${
-                    detail?.severity === 'severe' ? 'bg-warning' :
-                    detail?.severity === 'moderate' ? 'bg-accent' :
-                    'bg-primary'
-                  }`} />
+                  <div className={`w-3 h-3 rounded-full flex-shrink-0 transition-colors ${detail?.severity === 'severe' ? 'bg-warning' :
+                      detail?.severity === 'moderate' ? 'bg-accent' :
+                        'bg-primary'
+                    }`} />
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground truncate">{symptom.name}</p>
                     {detail && (
@@ -196,7 +195,8 @@ const Step2SymptomDetails: React.FC<Step2Props> = ({
 
               {/* Expanded Content */}
               {isExpanded && (
-                <div className="border-t border-border/50 p-6 bg-secondary/20 space-y-6">
+                <div className="border-t border-border/50 p-4 bg-secondary/20 space-y-4">
+
                   {/* Severity */}
                   <div className="space-y-4">
                     <label className="block font-semibold text-foreground">

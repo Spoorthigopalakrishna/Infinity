@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Edit2, Eye, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 interface StaffProfile {
@@ -240,13 +241,13 @@ const StaffProfilePage: React.FC = () => {
           </div>
 
           <div className="flex justify-end">
-            <button
+            <Button
               type="submit"
               disabled={isSaving}
-              className="px-6 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium disabled:opacity-50"
+              className="px-6 py-2 rounded-lg"
             >
               {isSaving ? 'Saving...' : 'Save Profile'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -261,13 +262,13 @@ const StaffProfilePage: React.FC = () => {
           <p className="text-muted-foreground">Manage your staff information</p>
         </div>
         {!isEditMode && (
-          <button
+          <Button
             onClick={() => setIsEditMode(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg"
           >
             <Edit2 className="h-4 w-4" />
             Edit Profile
-          </button>
+          </Button>
         )}
       </div>
 
@@ -315,13 +316,13 @@ const StaffProfilePage: React.FC = () => {
       {isEditMode && (
         <>
           <div className="flex items-center justify-end gap-2 mb-4">
-            <button
+            <Button
               onClick={() => setIsEditMode(false)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-foreground hover:bg-muted transition-colors font-medium"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-foreground"
             >
               <X className="h-4 w-4" />
               Cancel
-            </button>
+            </Button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
@@ -412,13 +413,13 @@ const StaffProfilePage: React.FC = () => {
             </div>
 
             <div className="flex justify-end">
-              <button
+              <Button
                 type="submit"
                 disabled={isSaving}
-                className="px-6 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium disabled:opacity-50"
+                className="px-6 py-2 rounded-lg"
               >
                 {isSaving ? 'Saving...' : 'Save Changes'}
-              </button>
+              </Button>
             </div>
           </form>
         </>

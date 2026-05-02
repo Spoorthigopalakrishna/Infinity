@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Paperclip, Send, Mic } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { SecureAttachmentPreview } from './SecureAttachmentPreview';
 
 interface MessageInputProps {
@@ -58,14 +59,16 @@ export const MessageInput: React.FC<MessageInputProps> = ({ onSendMessage }) => 
                         onChange={handleFileChange}
                         accept="image/*,.pdf,.doc,.docx"
                     />
-                    <button
+                    <Button
                         type="button"
-                        className="p-3 text-muted-foreground hover:text-accent transition-colors"
+                        variant="ghost"
+                        size="icon"
+                        className="p-3 text-muted-foreground"
                         onClick={() => fileInputRef.current?.click()}
                         aria-label="Attach file"
                     >
                         <Paperclip size={20} />
-                    </button>
+                    </Button>
 
                     <textarea
                         value={content}
@@ -79,19 +82,19 @@ export const MessageInput: React.FC<MessageInputProps> = ({ onSendMessage }) => 
                         autoCorrect="on"
                     />
 
-                    <button type="button" className="p-3 text-muted-foreground hover:text-accent transition-colors">
+                    <Button type="button" variant="ghost" size="icon" className="p-3 text-muted-foreground" aria-label="Start voice message">
                         <Mic size={20} />
-                    </button>
+                    </Button>
                 </div>
 
-                <button
+                <Button
                     type="submit"
                     disabled={!content.trim() && files.length === 0}
                     className="h-12 w-12 rounded-full bg-primary flex items-center justify-center text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors shadow-sm"
                     aria-label="Send message"
                 >
                     <Send size={18} className="ml-1" />
-                </button>
+                </Button>
             </form>
             <div className="mt-2 text-center">
                 <span className="text-[10px] text-muted-foreground">Information is encrypted end-to-end.</span>

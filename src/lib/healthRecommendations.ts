@@ -22,7 +22,7 @@ export interface HealthRecommendations {
 export function generateHealthRecommendations(data: PatientData): HealthRecommendations {
   const { age, gender, conditions, symptoms, medications, notes } = data;
 
-  let summary = "Based on your recent appointment, here are some personalized recommendations to support your health.";
+  const summary = "Based on your recent appointment, here are some personalized recommendations to support your health.";
   const recommendations: Recommendation[] = [];
   const alerts: string[] = [];
   const next_steps: string[] = [];

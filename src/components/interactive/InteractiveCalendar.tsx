@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRealTime } from '@/contexts/RealTimeContext';
+import { Button } from '@/components/ui/button';
 
 // Frontend-only types
 export type Availability = {
@@ -136,8 +137,8 @@ export default function InteractiveCalendarDemo({ doctorId = 'doc-1' }: { doctor
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Interactive Calendar (Frontend-only demo)</h2>
         <div className="flex items-center gap-3">
-          <label className="text-sm text-muted-foreground">Timezone</label>
-          <select value={timezone} onChange={e=>setTimezone(e.target.value)} className="border rounded p-1">
+          <label htmlFor="timezone-select" className="text-sm text-muted-foreground">Timezone</label>
+          <select id="timezone-select" value={timezone} onChange={e=>setTimezone(e.target.value)} className="border rounded p-1">
             {tzOptions.map(t => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
@@ -164,9 +165,9 @@ export default function InteractiveCalendarDemo({ doctorId = 'doc-1' }: { doctor
                     <div className="text-xs text-muted-foreground">{available ? 'Available' : 'Free'}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button className="px-2 py-1 rounded bg-primary text-white text-sm" onClick={()=>doctorToggleSlot(s.start, s.end)}>
+                    <Button variant={available ? 'outline' : 'default'} size="sm" onClick={()=>doctorToggleSlot(s.start, s.end)}>
                       {available ? 'Remove' : 'Make Available'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               );
@@ -190,9 +191,9 @@ export default function InteractiveCalendarDemo({ doctorId = 'doc-1' }: { doctor
                     <div className="text-xs text-muted-foreground">Available</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button disabled={occupied} className={`px-2 py-1 rounded text-white text-sm ${occupied ? 'bg-gray-400' : 'bg-emerald-600'}`} onClick={()=>patientBookSlot('patient-1', s.start, s.end)}>
+                    <Button size="sm" disabled={occupied} variant={occupied ? 'ghost' : 'default'} onClick={()=>patientBookSlot('patient-1', s.start, s.end)}>
                       {occupied ? 'Taken' : 'Book'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               );

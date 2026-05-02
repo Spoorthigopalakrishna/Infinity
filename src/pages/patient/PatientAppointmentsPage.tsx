@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAppointment } from '@/contexts/AppointmentContext';
 import type { Appointment } from '@/types';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 const PatientAppointmentsPage: React.FC = () => {
@@ -109,10 +110,12 @@ const PatientAppointmentsPage: React.FC = () => {
           <h1 className="text-2xl font-display font-bold text-foreground">My Appointments</h1>
           <p className="text-muted-foreground">View and manage your appointments</p>
         </div>
-        <Link to="/patient/appointments/book" className="btn-primary">
-          <Plus className="h-5 w-5" />
-          Book Appointment
-        </Link>
+        <Button asChild variant="primary">
+          <Link to="/patient/appointments/book" className="flex items-center gap-2">
+            <Plus className="h-5 w-5" />
+            Book Appointment
+          </Link>
+        </Button>
       </div>
 
       {/* Filters */}
@@ -144,10 +147,12 @@ const PatientAppointmentsPage: React.FC = () => {
               ? "You haven't booked any appointments yet"
               : `No ${filter} appointments`}
           </p>
-          <Link to="/patient/appointments/book" className="btn-primary">
-            <Plus className="h-5 w-5" />
-            Book Your First Appointment
-          </Link>
+          <Button asChild variant="primary">
+            <Link to="/patient/appointments/book" className="flex items-center gap-2">
+              <Plus className="h-5 w-5" />
+              Book Your First Appointment
+            </Link>
+          </Button>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">

@@ -100,6 +100,7 @@ const DoctorDashboard: React.FC = () => {
           </div>
         </div>
 
+
         {/* Row 1 (Overview Section) */}
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Patient Overview Card */}
@@ -142,55 +143,56 @@ const DoctorDashboard: React.FC = () => {
           <ReminderViews />
         </div>
 
-        {/* Additional Sections */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Quick Actions */}
-          <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
+        {/* Dashboard Content Bottom Area - Workflow & Quick Actions */}
+        <div className="w-full space-y-6">
+          {/* Availability & Calendar Full-Width Container */}
+          <Card className="w-full shadow-sm">
+            <CardHeader>
+              <CardTitle className="text-xl font-display font-semibold">Availability, Calendar & Available Time Slots</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CalendarView
+                doctorId={doctorId}
+                role="doctor"
+                leftContent={
+                  <div className="space-y-6 w-full">
+                    <AvailabilityManager doctorId={doctorId} />
+                  </div>
+                }
+              />
+            </CardContent>
+          </Card>
+
+          {/* Quick Actions (Directly below Calendar workflow) */}
+          <div className="bg-card rounded-xl border border-border p-6 shadow-sm w-full">
             <h2 className="font-display font-semibold text-lg text-foreground mb-6">Quick Actions</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
               <button
                 onClick={() => navigate('/doctor/schedule')}
                 className="flex items-center gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20 hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <Calendar className="h-5 w-5 text-primary" aria-hidden="true" />
-                <span className="font-medium text-foreground truncate">View Schedule</span>
+                <span className="font-medium text-foreground truncate" title="Add Availability">Add Availability</span>
               </button>
               <button
-                onClick={() => navigate('/doctor/patients')}
-                className="flex items-center gap-3 p-4 rounded-lg bg-info/5 border border-info/20 hover:bg-info/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <Users className="h-5 w-5 text-info" aria-hidden="true" />
-                <span className="font-medium text-foreground truncate">My Patients</span>
+                onClick={() => navigate('/doctor/schedule')}
+                className="flex items-center gap-3 p-4 rounded-lg bg-warning/5 border border-warning/20 hover:bg-warning/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Clock className="h-5 w-5 text-warning" aria-hidden="true" />
+                <span className="font-medium text-foreground truncate" title="Block Time">Block Time</span>
               </button>
               <button
                 onClick={() => navigate('/doctor/appointments')}
                 className="flex items-center gap-3 p-4 rounded-lg bg-success/5 border border-success/20 hover:bg-success/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <Stethoscope className="h-5 w-5 text-success" aria-hidden="true" />
-                <span className="font-medium text-foreground truncate">Consultations</span>
+                <Users className="h-5 w-5 text-success" aria-hidden="true" />
+                <span className="font-medium text-foreground truncate" title="Schedule Meeting">Schedule Meeting</span>
               </button>
               <button
-                onClick={() => navigate('/doctor/records')}
-                className="flex items-center gap-3 p-4 rounded-lg bg-warning/5 border border-warning/20 hover:bg-warning/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <FileText className="h-5 w-5 text-warning" aria-hidden="true" />
-                <span className="font-medium text-foreground truncate">Medical Records</span>
+                onClick={() => navigate('/doctor/patients')}
+                className="flex items-center gap-3 p-4 rounded-lg bg-info/5 border border-info/20 hover:bg-info/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Stethoscope className="h-5 w-5 text-info" aria-hidden="true" />
+                <span className="font-medium text-foreground truncate" title="My Patients">My Patients</span>
               </button>
             </div>
           </div>
-
-          {/* Availability & Calendar */}
-          <Card className="bg-card/50 border-border/40">
-            <CardHeader>
-              <CardTitle className="text-lg">Availability & Calendar</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <AvailabilityManager doctorId={doctorId} />
-                </div>
-                <div>
-                  <CalendarView doctorId={doctorId} role="doctor" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </RealTimeProvider>

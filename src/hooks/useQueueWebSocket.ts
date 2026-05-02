@@ -2,8 +2,8 @@ import { useEffect, useRef, useCallback } from 'react';
 
 interface WebSocketMessage {
   type: 'item_added' | 'item_updated' | 'item_removed' | 'queue_snapshot';
-  payload?: any;
-  data?: any;
+  payload?: unknown;
+  data?: unknown;
 }
 
 export interface QueueItem {
@@ -61,16 +61,16 @@ export const useQueueWebSocket = ({
 
           switch (message.type) {
             case 'item_added':
-              onItemAdded?.(message.payload || message.data);
+              onItemAdded?.((message.payload || message.data) as QueueItem);
               break;
             case 'item_updated':
-              onItemUpdated?.(message.payload || message.data);
+              onItemUpdated?.((message.payload || message.data) as QueueItem);
               break;
             case 'item_removed':
-              onItemRemoved?.(message.payload?.id || message.data?.id);
+              onItemRemoved?.(((message.payload as any)?.id) || ((message.data as any)?.id));
               break;
             case 'queue_snapshot':
-              onQueueSnapshot?.(message.payload || message.data || []);
+              onQueueSnapshot?.((message.payload || message.data || []) as QueueItem[]);
               break;
             default:
               break;
@@ -116,7 +116,7 @@ export const useQueueWebSocket = ({
     }
   }, []);
 
-  const sendMessage = useCallback((message: any) => {
+  const sendMessage = useCallback((message: unknown) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(message));
     } else {

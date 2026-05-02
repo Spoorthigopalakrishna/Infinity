@@ -4,6 +4,7 @@
 // ***********************************************************
 
 import './commands';
+import './selectors';
 
 // Suppress uncaught exceptions from the app so tests don't fail
 // due to non-critical React/third-party errors

@@ -4,7 +4,7 @@ import { Doctor, Appointment, TimeSlot, DayAvailability } from '@/types';
 interface AppointmentContextType {
     doctors: Doctor[];
     appointments: Appointment[];
-    addAppointment: (appointment: Omit<Appointment, 'id' | 'status' | 'doctor'>) => Promise<void>;
+    addAppointment: (appointment: Omit<Appointment, 'id' | 'status' | 'doctor'>) => Promise<Appointment>;
     getDoctorById: (id: string) => Doctor | undefined;
     getAppointmentsByPatientId: (patientId: string) => Appointment[];
     getAvailability: (doctorId: string, date: string) => Promise<DayAvailability[]>;
@@ -89,6 +89,7 @@ export const AppointmentProvider: React.FC<{ children: ReactNode }> = ({ childre
         };
 
         setAppointments(prev => [...prev, appointment]);
+        return appointment;
     };
 
     const getDoctorById = (id: string) => {

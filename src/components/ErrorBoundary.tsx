@@ -2,8 +2,8 @@ import React from 'react';
 
 type State = { hasError: boolean; error?: Error | null; info?: string };
 
-export default class ErrorBoundary extends React.Component<React.PropsWithChildren<{}>, State> {
-  constructor(props: any) {
+export default class ErrorBoundary extends React.Component<React.PropsWithChildren<Record<string, unknown>>, State> {
+  constructor(props: React.PropsWithChildren<Record<string, unknown>>) {
     super(props);
     this.state = { hasError: false, error: null, info: '' };
   }

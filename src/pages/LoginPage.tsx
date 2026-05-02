@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import authService from '@/services/authService';
 import { cn } from '@/lib/utils';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Stethoscope, Users, User } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import infinityLogo from '@/assets/logo.png';
 import type { UserRole } from '@/types';
 
@@ -174,13 +175,16 @@ const LoginPage: React.FC = () => {
                   )}
                   placeholder="••••••••"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
+                </Button>
               </div>
               {errors.password && (
                 <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>
@@ -189,10 +193,11 @@ const LoginPage: React.FC = () => {
 
             {!authService.isAdminEmail(emailValue || '') && (
               <div>
-                <label className="block text-sm font-medium text-foreground mb-3">
+                <label htmlFor="login-role" className="block text-sm font-medium text-foreground mb-3">
                   Account Type
                 </label>
                 <select
+                  id="login-role"
                   {...register('role')}
                   className={cn(
                     'w-full px-4 py-3 rounded-lg border-2 bg-card text-foreground transition-all',
@@ -226,11 +231,7 @@ const LoginPage: React.FC = () => {
               </Link>
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="btn-primary w-full py-4 text-base"
-            >
+            <Button type="submit" disabled={isLoading} variant="primary" className="w-full py-4 text-base">
               {isLoading ? (
                 <div className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
               ) : (
@@ -239,7 +240,7 @@ const LoginPage: React.FC = () => {
                   <ArrowRight className="h-5 w-5" />
                 </>
               )}
-            </button>
+            </Button>
           </form>
 
           <p className="mt-8 text-center text-muted-foreground">

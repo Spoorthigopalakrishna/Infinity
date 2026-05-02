@@ -41,7 +41,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles 
   }
 
   // Check if patient needs to complete profile
-  if (user?.role === 'patient' && !(user as any).profileCompleted && location.pathname !== '/complete-profile') {
+  if (user?.role === 'patient' && !user.profileCompleted && location.pathname !== '/complete-profile') {
     return <Navigate to="/complete-profile" replace />;
   }
 

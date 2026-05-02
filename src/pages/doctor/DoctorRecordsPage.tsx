@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, Download, Eye } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface MedicalRecord {
   id: string;
@@ -59,17 +60,15 @@ const DoctorRecordsPage: React.FC = () => {
       {/* Filter buttons */}
       <div className="flex gap-3 flex-wrap">
         {(['all', 'reports', 'prescriptions', 'lab'] as const).map((type) => (
-          <button
+          <Button
             key={type}
             onClick={() => setFilter(type)}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors capitalize ${
-              filter === type
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-card border border-border text-foreground hover:bg-muted'
-            }`}
+            variant={filter === type ? 'default' : 'outline'}
+            size="sm"
+            className="capitalize"
           >
             {type}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -107,20 +106,20 @@ const DoctorRecordsPage: React.FC = () => {
               ) : (
                 filteredRecords.map((record) => (
                   <tr key={record.id} className="hover:bg-muted/50 transition-colors">
-                    <td className="px-6 py-4 text-sm text-foreground">{record.patientName}</td>
+                    <td className="px-6 py-4 text-sm text-foreground truncate">{record.patientName}</td>
                     <td className="px-6 py-4 text-sm text-foreground">{record.recordType}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
                       {new Date(record.date).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">{record.fileName}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground truncate">{record.fileName}</td>
                     <td className="px-6 py-4 text-sm">
                       <div className="flex gap-2">
-                        <button className="p-2 rounded-lg hover:bg-muted transition-colors text-primary" title="View">
+                        <Button variant="ghost" size="icon" aria-label="View record">
                           <Eye className="h-4 w-4" />
-                        </button>
-                        <button className="p-2 rounded-lg hover:bg-muted transition-colors text-primary" title="Download">
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label="Download record">
                           <Download className="h-4 w-4" />
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>

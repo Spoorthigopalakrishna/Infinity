@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShieldCheck, User, Video, Phone, MoreVertical } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export const ChatHeader: React.FC<{ doctorName: string, isOnline: boolean, specialty?: string }> = ({ doctorName, isOnline, specialty }) => {
     return (
@@ -31,15 +32,15 @@ export const ChatHeader: React.FC<{ doctorName: string, isOnline: boolean, speci
                     <ShieldCheck size={16} />
                 </div>
 
-                <button className="h-8 w-8 flex items-center justify-center text-muted-foreground hover:text-accent hover:bg-accent/10 rounded-full transition-colors">
+                <Button variant="ghost" size="icon" aria-label="Start video call">
                     <Video size={18} />
-                </button>
-                <button className="h-8 w-8 flex items-center justify-center text-muted-foreground hover:text-accent hover:bg-accent/10 rounded-full transition-colors">
+                </Button>
+                <Button variant="ghost" size="icon" aria-label="Start voice call">
                     <Phone size={18} />
-                </button>
-                <button className="h-8 w-8 flex items-center justify-center text-muted-foreground hover:text-accent hover:bg-accent/10 rounded-full transition-colors">
+                </Button>
+                <Button variant="ghost" size="icon" aria-label="More options">
                     <MoreVertical size={18} />
-                </button>
+                </Button>
             </div>
         </header>
     );

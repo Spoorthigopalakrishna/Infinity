@@ -144,7 +144,7 @@ export const userService = {
     } catch {
       // Get existing profile from localStorage if available
       const savedProfile = localStorage.getItem(`patient_profile_${userId}`);
-      let existingProfile = savedProfile ? JSON.parse(savedProfile) : null;
+      const existingProfile = savedProfile ? JSON.parse(savedProfile) : null;
       
       const updatedProfile: Patient = {
         id: existingProfile?.id || '1',

@@ -596,13 +596,16 @@ const PatientInfoForm: React.FC<PatientInfoFormProps> = ({ showFullForm = true }
                               )}
                             </div>
                           </div>
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() => removeFile(file)}
-                            className="ml-2 p-1 text-gray-400 hover:text-red-600 transition-colors"
+                            className="ml-2 p-1 text-gray-400"
                             disabled={isSaving}
+                            aria-label={`Remove ${file.name}`}
                           >
                             <CloseIcon className="w-4 h-4" />
-                          </button>
+                          </Button>
                         </div>
                       );
                     })}

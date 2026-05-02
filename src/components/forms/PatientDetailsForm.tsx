@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import { User, Phone, Calendar, Droplets, AlertTriangle, Heart } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const patientSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
@@ -246,7 +247,7 @@ const PatientDetailsForm: React.FC<PatientDetailsFormProps> = ({
 
       {/* Submit button */}
       <div className="flex justify-end">
-        <button type="submit" className="btn-primary" disabled={isLoading}>
+        <Button type="submit" variant="primary" disabled={isLoading}>
           {isLoading ? (
             <>
               <div className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
@@ -255,7 +256,7 @@ const PatientDetailsForm: React.FC<PatientDetailsFormProps> = ({
           ) : (
             'Save Changes'
           )}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -16,16 +16,28 @@ function sliceSlots(avail: { id: string; start: string; end: string; status: "av
   return map;
 }
 
-export default function CalendarView({ 
-  doctorId, 
+export default function CalendarView({
+  doctorId,
   role = 'patient',
   onDateSelect,
-}: { 
-  doctorId: string; 
+  leftContent,
+  selected: externalSelected,
+  className = "",
+}: {
+  doctorId: string;
   role?: 'patient' | 'doctor';
   onDateSelect?: (date: Date) => void;
+  leftContent?: React.ReactNode;
+  selected?: Date;
+  className?: string;
 }) {
-  const [selected, setSelected] = useState<Date>(new Date());
+  const [internalSelected, setInternalSelected] = useState<Date>(new Date());
+  const selected = externalSelected || internalSelected;
+  const setSelected = (date: Date) => {
+    setInternalSelected(date);
+    if (onDateSelect) onDateSelect(date);
+  };
+
   const [slots, setSlots] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const rt = useRealTime();
@@ -35,31 +47,21 @@ export default function CalendarView({
   const load = async () => {
     try {
       setIsLoading(true);
-      if (!doctorId) {
-        console.log('[CalendarView.load] No doctorId');
-        return;
-      }
-      
-      console.log(`[CalendarView.load] doctorId=${doctorId} monthKey=${monthKey}`);
+      if (!doctorId) return;
+
       const data = await availabilityService.getMonthAvailability(doctorId, monthKey);
-      console.log(`[CalendarView.load] Got ${data.length} slots:`, data);
-      
       const appts = await appointmentService.getAppointments({ doctorId });
-      console.log(`[CalendarView.load] Got ${appts.length} appointments`);
-      
       const merged = data.map(d => ({ ...d, status: d.status }));
-      
+
       appts.forEach(a => {
         const id = `${a.date}-${a.startTime}`;
         const slot = merged.find((m: any) => m.id === id || m.id === a.id);
         if (slot) slot.status = 'blocked';
       });
-      
-      console.log(`[CalendarView.load] Final ${merged.length} slots`);
+
       setSlots(merged);
     } catch (error) {
       console.error('Error loading availability:', error);
-      // Don't show error toast - availabilityService has fallback
     } finally {
       setIsLoading(false);
     }
@@ -67,19 +69,17 @@ export default function CalendarView({
 
   useEffect(() => {
     load();
-    
+
     const unsub = rt.on('availability:updated', (payload) => {
-      if (payload?.doctorId === doctorId || !payload?.doctorId) {
-        load();
-      }
+      const p = payload as { doctorId?: string } | undefined;
+      if (p?.doctorId === doctorId || !p?.doctorId) load();
     });
-    
+
     const unsub2 = rt.on('appointment:booked', (payload) => {
-      if (payload?.doctorId === doctorId || !payload?.doctorId) {
-        load();
-      }
+      const p = payload as { doctorId?: string } | undefined;
+      if (p?.doctorId === doctorId || !p?.doctorId) load();
     });
-    
+
     return () => {
       unsub();
       unsub2();
@@ -89,13 +89,9 @@ export default function CalendarView({
   const byDate = sliceSlots(slots);
   const todayKey = `${selected.getFullYear()}-${String(selected.getMonth() + 1).padStart(2, '0')}-${String(selected.getDate()).padStart(2, '0')}`;
   const daySlots = (byDate[todayKey] || []).map((s: any) => ({ id: s.id, start: s.start, end: s.end, status: s.status }));
-  console.log(`[CalendarView] todayKey=${todayKey} daySlots=${daySlots.length}`);
 
   const handleDateSelect = (date: Date | undefined) => {
-    if (date) {
-      setSelected(date);
-      if (onDateSelect) onDateSelect(date);
-    }
+    if (date) setSelected(date);
   };
 
   const handleSlotClick = async (s: any) => {
@@ -115,11 +111,10 @@ export default function CalendarView({
 
     const confirm = window.confirm(`Book appointment on ${new Date(s.start).toLocaleString()}?`);
     if (!confirm) return;
-    
+
     setSlots(prev => prev.map(p => (p.id === s.id ? { ...p, status: 'booked' } : p)));
     try {
       const date = s.start.split('T')[0];
-      // Extract time directly from ISO string format (HH:MM)
       const startTime = s.start.split('T')[1].substring(0, 5);
       const endTime = s.end.split('T')[1].substring(0, 5);
       await appointmentService.createAppointment({ doctorId, patientId: 'current', date, startTime, endTime });
@@ -128,37 +123,53 @@ export default function CalendarView({
       toast.success('Appointment booked successfully');
     } catch (err) {
       console.error('Booking error:', err);
-      toast.error('Failed to book appointment - may be double-booked');
+      toast.error('Failed to book appointment');
       await load();
     }
   };
 
   return (
-    <div className="space-y-4">
-      <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg">
-        <h4 className="text-sm font-semibold text-muted-foreground mb-2">SELECTED DATE</h4>
-        <div className="text-2xl font-bold text-primary mb-1">
-          {selected.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+    <div className={`w-full grid ${leftContent ? 'grid-cols-1 lg:grid-cols-3 gap-8 items-start' : 'grid-cols-1 gap-8 items-start'} ${className}`}>
+      {leftContent && (
+        <div className="w-full">
+          {leftContent}
         </div>
-        <div className="text-xs text-muted-foreground">
-          {daySlots.length} slot{daySlots.length !== 1 ? 's' : ''}
-        </div>
+      )}
+      <div className="w-full flex flex-col items-center">
+        <DayPicker
+          selected={selected}
+          onSelect={handleDateSelect}
+          showOutsideDays={true}
+          classNames={{
+            caption_label: "text-[16px] font-bold text-white",
+            nav_button: "h-8 w-8 bg-transparent hover:bg-[#1f2937] rounded-full text-white transition-colors flex items-center justify-center opacity-70 hover:opacity-100",
+            nav_button_previous: "absolute left-1",
+            nav_button_next: "absolute right-1",
+            head_row: "flex w-full mt-2 justify-between",
+            head_cell: "text-cyan-400 font-medium text-[13px] w-10 flex items-center justify-center",
+            row: "flex w-full mt-2 justify-between",
+            cell: "p-0 relative flex items-center justify-center focus-within:relative focus-within:z-20",
+            day: "h-10 w-10 p-0 font-medium flex items-center justify-center hover:bg-[#1f2937] active:bg-[#374151] rounded-full transition-all text-white outline-none",
+            day_today: "bg-[#1f2937]",
+            day_selected: "!bg-[#00e5ff] !text-black hover:!bg-[#00e5ff] font-bold shadow-[0_0_15px_rgba(0,229,255,0.4)]",
+            day_outside: "text-slate-600 opacity-40 hover:!bg-transparent",
+            table: "w-full border-collapse space-y-1",
+            nav: "flex items-center",
+            caption: "flex justify-center pt-2 pb-4 relative items-center w-full",
+          }}
+        />
       </div>
 
-      <div className="border rounded-lg p-3 bg-card">
-        <DayPicker selected={selected} onSelect={handleDateSelect} />
-      </div>
-
-      <div className="p-3 bg-card border rounded-md">
-        <h4 className="font-medium mb-3 text-sm">Available Slots</h4>
+      <div className="w-full">
+        <h4 className="font-bold mb-4 text-foreground">Available Time Slots</h4>
         {isLoading ? (
-          <div className="space-y-2">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-10 rounded bg-muted animate-pulse" />
+          <div className="grid grid-cols-2 gap-3">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="h-[44px] rounded-lg bg-[#1f2937] animate-pulse" />
             ))}
           </div>
         ) : daySlots.length === 0 ? (
-          <div className="text-sm text-muted-foreground text-center py-4">No slots available</div>
+          <div className="text-sm text-slate-400 text-center py-6 bg-[#1f2937]/30 rounded-xl border border-dashed border-slate-700">No slots available for this date</div>
         ) : (
           <SlotSelector
             slots={daySlots.map(s => ({ id: s.id, start: s.start, end: s.end, status: s.status }))}

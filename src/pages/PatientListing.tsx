@@ -15,6 +15,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 
 const PatientListing: React.FC = () => {
   const navigate = useNavigate();
@@ -121,9 +122,9 @@ const PatientListing: React.FC = () => {
       <div className="p-6">
         <div className="mb-4 text-destructive">Failed to load patients</div>
         <div>
-          <button className="btn" onClick={() => refetch()}>
+          <Button variant="default" onClick={() => refetch()}>
             Retry
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -132,9 +133,9 @@ const PatientListing: React.FC = () => {
     <div className="p-6">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-semibold">Patients</h1>
-        <button className="btn" onClick={() => navigate('/patient/form')}>
+        <Button variant="default" onClick={() => navigate('/patient/form')}>
           Add Patient
-        </button>
+        </Button>
       </div>
 
       <div className="mb-4">
@@ -162,22 +163,18 @@ const PatientListing: React.FC = () => {
             {filtered.map((p) => (
               <tr key={p.id} className="hover:bg-muted-foreground/2">
                 <td className="px-4 py-2">{p.id}</td>
-                <td className="px-4 py-2">
+                <td className="px-4 py-2 truncate">
                   {p.firstName} {p.lastName}
                 </td>
                 <td className="px-4 py-2">{p.dateOfBirth ? new Date(p.dateOfBirth).toLocaleDateString() : '—'}</td>
-                <td className="px-4 py-2">{p.phone || '—'}</td>
+                <td className="px-4 py-2 truncate">{p.phone || '—'}</td>
                 <td className="px-4 py-2 flex gap-2">
-                  <button className="btn-small" onClick={() => onEdit(p)}>
+                  <Button variant="ghost" size="sm" onClick={() => onEdit(p)}>
                     Edit
-                  </button>
-                  <button
-                    className="btn-small btn-danger"
-                    onClick={() => confirmDelete(p)}
-                    disabled={deletingId === p.id}
-                  >
+                  </Button>
+                  <Button variant="destructive" size="sm" onClick={() => confirmDelete(p)} disabled={deletingId === p.id}>
                     {deletingId === p.id ? 'Deleting…' : 'Delete'}
-                  </button>
+                  </Button>
                 </td>
               </tr>
             ))}

@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import { useRealtimeChartData } from '@/hooks/useRealtimeChartData';
 import RealtimeChartDisplay from '@/components/RealtimeChartDisplay';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -203,7 +204,6 @@ export const CustomHookExample: React.FC<{ patientId: string }> = ({
   patientId,
 }) => {
   // This example shows direct hook usage without the pre-built component
-  const { useRealtimeChartData } = require('@/hooks/useRealtimeChartData');
 
   const {
     chartData,

@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Mail, Lock, Eye, EyeOff, Activity, ArrowRight, User, Phone } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { UserRole } from '@/types';
 
 const registerSchema = z.object({
@@ -232,13 +233,16 @@ const RegisterPage: React.FC = () => {
                   )}
                   placeholder="••••••••"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
+                </Button>
               </div>
               {errors.password && (
                 <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>
@@ -266,11 +270,7 @@ const RegisterPage: React.FC = () => {
               )}
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="btn-primary w-full"
-            >
+            <Button type="submit" disabled={isLoading} className="w-full">
               {isLoading ? (
                 <div className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
               ) : (
@@ -279,7 +279,7 @@ const RegisterPage: React.FC = () => {
                   <ArrowRight className="h-5 w-5" />
                 </>
               )}
-            </button>
+            </Button>
           </form>
 
           <p className="mt-6 text-center text-muted-foreground">

@@ -5,6 +5,7 @@ import DataRights from '../../components/privacy/DataRights';
 import SecurityIndicators from '../../components/privacy/SecurityIndicators';
 import ConsentHistory, { ConsentLog } from '../../components/privacy/ConsentHistory';
 import { ShieldAlert, Save, ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
 
@@ -103,13 +104,15 @@ const PrivacyDataControlPage: React.FC = () => {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex flex-col">
-                        <button
+                        <Button
+                            variant="link"
                             onClick={() => navigate(-1)}
-                            className="flex items-center text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors focus:outline-none"
+                            className="mb-4 flex items-center text-sm"
+                            aria-label="Back"
                         >
                             <ArrowLeft className="w-4 h-4 mr-1" />
                             Back
-                        </button>
+                        </Button>
                         <div className="flex items-center gap-3">
                             <div className="p-3 bg-primary/10 rounded-xl">
                                 <ShieldAlert className="w-6 h-6 text-primary" />
@@ -121,14 +124,15 @@ const PrivacyDataControlPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <button
+                    <Button
+                        variant="default"
                         onClick={handleSavePreferences}
                         disabled={isSaving}
-                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground font-medium rounded-xl hover:bg-primary/90 transition-all disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                        className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl"
                     >
                         <Save className="w-4 h-4" />
                         {isSaving ? 'Saving...' : 'Save Preferences'}
-                    </button>
+                    </Button>
                 </div>
 
                 <SecurityIndicators />

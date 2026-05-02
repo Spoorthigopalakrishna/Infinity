@@ -47,9 +47,7 @@ const PatientProfilePage: React.FC = () => {
     emergencyContactRelation: '',
   });
 
-  if (!user) {
-    return <div>Loading...</div>;
-  }
+  // Defer early-loading return until after hooks are declared to preserve hook order
 
   // Initialize edit form when user data loads or edit mode is activated
   useEffect(() => {
@@ -98,6 +96,11 @@ const PatientProfilePage: React.FC = () => {
     load();
     return () => { mounted = false; };
   }, [user?.id]);
+
+  // If user not available yet, show loading after hooks are registered
+  if (!user) {
+    return <div>Loading...</div>;
+  }
 
   const toggle = (id: string) => {
     setConsentState(prev => ({ ...prev, [id]: !prev[id] }));

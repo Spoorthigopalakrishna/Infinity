@@ -57,7 +57,7 @@ const generateTimeSlots = (date: string): TimeSlot[] => {
   const slots: TimeSlot[] = [];
   const hours = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
   const endHours = ['09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00'];
-  
+
   hours.forEach((time, index) => {
     slots.push({
       id: `${date}-${index}`,
@@ -66,7 +66,7 @@ const generateTimeSlots = (date: string): TimeSlot[] => {
       isAvailable: true, // All slots available for demo
     });
   });
-  
+
   // Cache the slots
   slotsCache[date] = slots;
   return slots;
@@ -84,6 +84,15 @@ const mockAppointments: Appointment[] = [
     status: 'scheduled',
     type: 'consultation',
     doctor: mockDoctors[0],
+    patient: {
+      id: '3',
+      userId: '7',
+      firstName: 'Emily',
+      lastName: 'Johnson',
+      dateOfBirth: '1992-05-15',
+      gender: 'female',
+      phone: '+1 (555) 123-4567',
+    },
   },
   {
     id: '2',
@@ -95,6 +104,15 @@ const mockAppointments: Appointment[] = [
     status: 'scheduled',
     type: 'follow-up',
     doctor: mockDoctors[1],
+    patient: {
+      id: '3',
+      userId: '7',
+      firstName: 'Emily',
+      lastName: 'Johnson',
+      dateOfBirth: '1992-05-15',
+      gender: 'female',
+      phone: '+1 (555) 123-4567',
+    },
   },
 ];
 
@@ -130,7 +148,7 @@ export const appointmentService = {
       const availability: DayAvailability[] = [];
       const [year, monthNum] = month.split('-').map(Number);
       const daysInMonth = new Date(year, monthNum, 0).getDate();
-      
+
       for (let day = 1; day <= daysInMonth; day++) {
         const date = `${year}-${String(monthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const dateObj = new Date(date);
@@ -142,7 +160,7 @@ export const appointmentService = {
           });
         }
       }
-      
+
       return availability;
     }
   },

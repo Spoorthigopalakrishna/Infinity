@@ -10,6 +10,7 @@ import {
   Legend
 } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
 import { getPatientHealthMetrics } from '@/services/healthMetricsService';
 import type { HealthMetric, HealthMetricDataPoint, BloodPressureDataPoint } from '@/types';
 
@@ -304,13 +305,9 @@ const PatientHealthTrendVisualization: React.FC = () => {
           <span className="rounded-full bg-muted text-foreground px-3 py-1">Data points: {filteredData.length}</span>
           <span className="rounded-full bg-muted text-foreground px-3 py-1">Range: {formatDateLabel(startDate)} — {formatDateLabel(endDate)}</span>
         </div>
-        <button
-          type="button"
-          className="btn-secondary h-11 rounded-2xl px-4 text-sm font-semibold transition"
-          onClick={handleResetFilters}
-        >
+        <Button type="button" variant="secondary" className="h-11 rounded-2xl px-4 text-sm font-semibold transition" onClick={handleResetFilters}>
           Reset filters
-        </button>
+        </Button>
       </div>
 
       <div className="rounded-3xl border border-border bg-background p-5 shadow-sm">
@@ -318,13 +315,9 @@ const PatientHealthTrendVisualization: React.FC = () => {
           <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
             <div className="rounded-full bg-destructive/10 p-4 text-destructive">Error loading data</div>
             <p className="max-w-xl text-sm text-muted-foreground">{error}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="btn-primary mt-3 px-5 py-2.5 text-sm font-semibold transition"
-            >
+            <Button type="button" variant="primary" className="mt-3 px-5 py-2.5 text-sm font-semibold transition" onClick={() => window.location.reload()}>
               Retry
-            </button>
+            </Button>
           </div>
         ) : loading ? (
           <div className="space-y-4">
@@ -338,13 +331,9 @@ const PatientHealthTrendVisualization: React.FC = () => {
           <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
             <div className="rounded-full bg-destructive/10 p-4 text-destructive">No records found for this range.</div>
             <p className="max-w-xl text-sm text-muted-foreground">Try widening the date range or selecting a different combination of metrics to display the patient trend data.</p>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="btn-primary mt-3 px-5 py-2.5 text-sm font-semibold transition"
-            >
+            <Button type="button" variant="primary" className="mt-3 px-5 py-2.5 text-sm font-semibold transition" onClick={handleResetFilters}>
               Reset filters
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="min-h-[400px]">

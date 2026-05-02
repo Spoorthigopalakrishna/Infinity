@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import { Button } from '../ui/button';
 import { ExportOptions, ExportState } from './types';
 
 interface ExportModalProps {
@@ -43,16 +44,24 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onCon
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="fixed inset-0 z-50 flex items-center justify-center">
-        <div className="bg-card border border-border rounded-lg shadow-lg max-w-md w-full mx-4 p-6">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="export-modal-title"
+          tabIndex={-1}
+          className="bg-card border border-border rounded-lg shadow-lg max-w-md w-full mx-4 p-6"
+        >
           <div className="flex items-center justify-between">
-            <DialogTitle className="text-lg font-medium text-foreground">Export Report</DialogTitle>
-            <button
+            <DialogTitle id="export-modal-title" className="text-lg font-medium text-foreground">Export Report</DialogTitle>
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={handleClose}
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Close modal"
+              aria-label="Close export modal"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="h-6 w-6" />
-            </button>
+            </Button>
           </div>
 
           <div className="mt-4 space-y-4">
@@ -115,19 +124,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onCon
           </div>
 
           <div className="mt-6 flex justify-end space-x-3">
-            <button
-              onClick={handleClose}
-              className="rounded-md border border-border bg-transparent px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background transition-colors"
-            >
+            <Button variant="ghost" onClick={handleClose} className="px-4 py-2 text-sm">
               Cancel
-            </button>
-            <button
-              onClick={handleConfirm}
-              disabled={state.isExporting}
-              className="rounded-md border border-transparent bg-primary px-4 py-2 text-sm font-medium text-black shadow-sm hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 transition-colors"
-            >
+            </Button>
+            <Button variant="primary" onClick={handleConfirm} disabled={state.isExporting} className="px-4 py-2 text-sm">
               {state.isExporting ? 'Exporting...' : 'Confirm Export'}
-            </button>
+            </Button>
           </div>
         </div>
       </DialogContent>

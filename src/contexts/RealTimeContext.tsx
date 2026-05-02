@@ -1,16 +1,16 @@
 import React, { createContext, useContext, useEffect, useRef } from 'react';
 
-type EventPayload = { type: string; payload: any };
+type EventPayload = { type: string; payload: unknown };
 
 type RealTimeContextValue = {
   emit: (event: EventPayload) => void;
-  on: (type: string, handler: (payload: any) => void) => () => void;
+  on: (type: string, handler: (payload: unknown) => void) => () => void;
 };
 
 const RealTimeContext = createContext<RealTimeContextValue | null>(null);
 
 export const RealTimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const listeners = useRef<Record<string, Set<(p: any) => void>>>({});
+  const listeners = useRef<Record<string, Set<(p: unknown) => void>>>({});
 
   useEffect(() => {
     const cb = (e: StorageEvent) => {
@@ -41,7 +41,7 @@ export const RealTimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const on = (type: string, handler: (p: any) => void) => {
+  const on = (type: string, handler: (p: unknown) => void) => {
     if (!listeners.current[type]) listeners.current[type] = new Set();
     listeners.current[type].add(handler);
     return () => listeners.current[type].delete(handler);

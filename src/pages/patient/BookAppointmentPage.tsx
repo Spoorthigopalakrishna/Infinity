@@ -13,6 +13,7 @@ import type { PatientContext } from '@/types/symptomChecker';
 import type { AIHealthRecommendations } from '@/types/symptomChecker';
 import { generateAIHealthRecommendations } from '@/lib/symptomCheckerData';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 const steps = [
@@ -78,9 +79,15 @@ const BookAppointmentPage: React.FC = () => {
     };
   }, [user]);
 
+  // Helper for default selection logic
+  const findFirstAvailableDay = (data: DayAvailability[]) =>
+    data.find(day => day.slots.some(slot => slot.isAvailable));
+
+  const findFirstAvailableSlot = (slots: DayAvailability['slots']) =>
+    slots.find(slot => slot.isAvailable);
+
   // Form state
-  // doctors come from context now
-  const [selectedDoctor, setSelectedDoctor] = useState<string | null>(null);
+  const [selectedDoctor, setSelectedDoctor] = useState<string | null>(doctors[0]?.id || null);
   const [availability, setAvailability] = useState<DayAvailability[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
@@ -89,18 +96,67 @@ const BookAppointmentPage: React.FC = () => {
   const [appointmentId, setAppointmentId] = useState<string | null>(null);
   const [recommendations, setRecommendations] = useState<AIHealthRecommendations | null>(null);
 
-  // Fetch availability when doctor is selected
+  // Ensure a valid doctor is selected when doctors are available
   useEffect(() => {
-    if (selectedDoctor) {
-      const fetchAvailability = async () => {
-        const now = new Date();
-        const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-        const data = await getAvailability(selectedDoctor, month);
-        setAvailability(data);
-      };
-      fetchAvailability();
+    if (!selectedDoctor && doctors.length > 0) {
+      setSelectedDoctor(doctors[0].id);
     }
+  }, [doctors, selectedDoctor]);
+
+  // Fetch availability when doctor is selected and reset dependent values.
+  useEffect(() => {
+    if (!selectedDoctor) return;
+
+    setAvailability([]);
+    setSelectedDate(null);
+    setSelectedSlot(null);
+
+    let isCancelled = false;
+
+    const fetchAvailability = async () => {
+      const now = new Date();
+      const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const data = await getAvailability(selectedDoctor, month);
+      if (isCancelled) return;
+      setAvailability(data);
+    };
+
+    fetchAvailability();
+
+    return () => {
+      isCancelled = true;
+    };
   }, [selectedDoctor, getAvailability]);
+
+  // Automatically select the first available date once availability loads.
+  useEffect(() => {
+    if (availability.length === 0 || selectedDate) return;
+
+    const firstAvailable = findFirstAvailableDay(availability);
+    if (firstAvailable) {
+      setSelectedDate(firstAvailable.date);
+    }
+  }, [availability, selectedDate]);
+
+  // Automatically select the first available slot when the selected date or availability changes.
+  useEffect(() => {
+    const currentSlots = getCurrentSlots();
+    if (currentSlots.length === 0) {
+      setSelectedSlot(null);
+      return;
+    }
+
+    const currentSelection = selectedSlot
+      ? currentSlots.find(slot => slot.id === selectedSlot && slot.isAvailable)
+      : undefined;
+
+    if (!currentSelection) {
+      const defaultSlot = findFirstAvailableSlot(currentSlots);
+      if (defaultSlot) {
+        setSelectedSlot(defaultSlot.id);
+      }
+    }
+  }, [selectedDate, availability, selectedSlot]);
 
   const handleMonthChange = async (month: string) => {
     if (selectedDoctor) {
@@ -130,19 +186,25 @@ const BookAppointmentPage: React.FC = () => {
   const handleSubmit = async () => {
     setIsLoading(true);
     try {
-      const selectedTimeSlot = getCurrentSlots().find(s => s.id === selectedSlot);
-      
-      if (!selectedTimeSlot) {
-        toast.error('Please select all required fields');
+      if (!selectedDoctor || !selectedDate) {
+        toast.error('Please select a doctor and a date before booking.');
         setIsLoading(false);
         return;
       }
 
-      // Add appointment to context
+      const selectedTimeSlot = getCurrentSlots().find(s => s.id === selectedSlot)
+        || getCurrentSlots().find(s => s.isAvailable);
+
+      if (!selectedTimeSlot) {
+        toast.error('Please select an available time slot.');
+        setIsLoading(false);
+        return;
+      }
+
       const appointment = await addAppointment({
         patientId: user?.id || 'guest',
-        doctorId: selectedDoctor!,
-        date: selectedDate!,
+        doctorId: selectedDoctor,
+        date: selectedDate,
         startTime: selectedTimeSlot.startTime,
         endTime: selectedTimeSlot.endTime,
         type: appointmentType,
@@ -193,7 +255,7 @@ const BookAppointmentPage: React.FC = () => {
       case 1: return !!selectedDoctor;
       case 2: return !!selectedDate;
       case 3: return !!selectedSlot;
-      case 4: return true;
+      case 4: return !!selectedDoctor && !!selectedDate && !!selectedSlot;
       case 5: return true;
       case 6: return !!recommendations;
       default: return false;
@@ -202,14 +264,10 @@ const BookAppointmentPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto animate-fade-in">
-      <button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors"
-      >
+      <Button variant="link" onClick={() => navigate(-1)} className="mb-6 flex items-center gap-2" aria-label="Back">
         <ArrowLeft className="h-4 w-4" />
         Back
-      </button>
+      </Button>
 
       <h1 className="text-2xl font-display font-bold text-foreground mb-2">Book an Appointment</h1>
       <p className="text-muted-foreground mb-8">Follow the steps to schedule your appointment</p>
@@ -414,36 +472,28 @@ const BookAppointmentPage: React.FC = () => {
 
       {/* Navigation Buttons */}
       <div className="flex items-center justify-between pt-6 border-t border-border">
-        <button
+        <Button
           onClick={handleBack}
           disabled={currentStep === 1}
-          className={cn(
-            'btn-secondary',
-            currentStep === 1 && 'opacity-50 cursor-not-allowed'
-          )}
+          variant="secondary"
+          className={cn(currentStep === 1 && 'opacity-50 cursor-not-allowed')}
         >
           <ArrowLeft className="h-5 w-5" />
           Back
-        </button>
+        </Button>
 
         {currentStep < 4 ? (
-          <button
+          <Button
             onClick={handleNext}
             disabled={!canProceed()}
-            className={cn(
-              'btn-primary',
-              !canProceed() && 'opacity-50 cursor-not-allowed'
-            )}
+            variant="primary"
+            className={cn(!canProceed() && 'opacity-50 cursor-not-allowed')}
           >
             Continue
             <ArrowRight className="h-5 w-5" />
-          </button>
+          </Button>
         ) : currentStep === 4 ? (
-          <button
-            onClick={handleNext}
-            disabled={isLoading}
-            className="btn-primary"
-          >
+          <Button onClick={handleNext} disabled={!canProceed() || isLoading} variant="primary">
             {isLoading ? (
               <div className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
             ) : (
@@ -452,24 +502,19 @@ const BookAppointmentPage: React.FC = () => {
                 Book Appointment
               </>
             )}
-          </button>
+          </Button>
         ) : currentStep === 6 ? (
-          <button
+          <Button
             onClick={handleNext}
             disabled={!canProceed()}
-            className={cn(
-              'btn-primary',
-              !canProceed() && 'opacity-50 cursor-not-allowed'
-            )}
+            variant="primary"
+            className={cn(!canProceed() && 'opacity-50 cursor-not-allowed')}
           >
             <Check className="h-5 w-5" />
             Complete Booking
-          </button>
+          </Button>
         ) : (
-          <button
-            disabled={isLoading}
-            className="btn-primary"
-          >
+          <Button disabled={isLoading} variant="primary">
             {isLoading ? (
               <div className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
             ) : (
@@ -478,7 +523,7 @@ const BookAppointmentPage: React.FC = () => {
                 Complete
               </>
             )}
-          </button>
+          </Button>
         )}
       </div>
     </div>

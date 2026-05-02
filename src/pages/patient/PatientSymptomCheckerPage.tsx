@@ -165,13 +165,15 @@ const PatientSymptomCheckerPage: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 py-8 px-4">
       <div className="w-full max-w-3xl mx-auto">
         {/* Back Button */}
-        <button
+        <Button
+          variant="link"
           onClick={() => navigate('/patient/dashboard')}
-          className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-6 transition"
+          className="mb-6 flex items-center gap-2"
+          aria-label="Back to dashboard"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Dashboard
-        </button>
+        </Button>
 
         {/* Header */}
         <div className="mb-8">

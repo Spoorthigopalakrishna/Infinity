@@ -112,8 +112,7 @@ const PatientEditPage: React.FC = () => {
         <div className="h-8 w-40 bg-muted-foreground/20 rounded animate-pulse" />
         <div className="space-y-4">
           {[...Array(5)].map((_, i) => (
-            // eslint-disable-next-line react/no-array-index-key
-            <div key={i} className="h-10 bg-muted-foreground/10 rounded animate-pulse" />
+            <div key={`skeleton-${i}`} className="h-10 bg-muted-foreground/10 rounded animate-pulse" />
           ))}
         </div>
       </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import type { Appointment } from '@/types';
 import { Calendar, Clock, User, Video, MapPin } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface AppointmentCardProps {
   appointment: Appointment;
@@ -97,7 +98,7 @@ const AppointmentCard: React.FC<AppointmentCardProps> = ({
       <div className="space-y-3 mb-4">
         <div className="flex items-center gap-3 text-sm">
           <Calendar className="h-4 w-4 text-muted-foreground" />
-          <span className="text-foreground">
+          <span className="text-foreground truncate">
             {new Date(appointment.date).toLocaleDateString('en-US', {
               weekday: 'long',
               year: 'numeric',
@@ -115,7 +116,7 @@ const AppointmentCard: React.FC<AppointmentCardProps> = ({
       </div>
 
       {appointment.notes && (
-        <p className="text-sm text-muted-foreground mb-4 p-3 rounded-lg bg-muted/50 border border-border">
+        <p className="text-sm text-muted-foreground mb-4 p-3 rounded-lg bg-muted/50 border border-border truncate">
           {appointment.notes}
         </p>
       )}
@@ -123,17 +124,14 @@ const AppointmentCard: React.FC<AppointmentCardProps> = ({
       {appointment.status === 'scheduled' && (onCancel || onReschedule) && (
         <div className="flex gap-3 pt-4 border-t border-border">
           {onReschedule && (
-            <button onClick={onReschedule} className="btn-secondary flex-1 py-2">
+            <Button variant="secondary" className="flex-1 py-2" onClick={onReschedule}>
               Reschedule
-            </button>
+            </Button>
           )}
           {onCancel && (
-            <button
-              onClick={onCancel}
-              className="flex-1 py-2 px-4 rounded-lg border border-destructive/50 text-destructive hover:bg-destructive/10 transition-colors"
-            >
+            <Button variant="destructive" className="flex-1 py-2" onClick={onCancel}>
               Cancel
-            </button>
+            </Button>
           )}
         </div>
       )}

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import userService from '@/services/userService';
 import type { User, UserRole } from '@/types';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 const AdminUsersPage: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -157,14 +158,10 @@ const AdminUsersPage: React.FC = () => {
           <h1 className="text-2xl font-display font-bold text-foreground">User Management</h1>
           <p className="text-muted-foreground">Manage all platform users</p>
         </div>
-        <button
-          type="button"
-          onClick={() => { resetForm(); setIsAddModalOpen(true); }}
-          className="btn-primary"
-        >
+        <Button type="button" onClick={() => { resetForm(); setIsAddModalOpen(true); }} variant="primary">
           <UserPlus className="h-5 w-5" />
           Add User
-        </button>
+        </Button>
       </div>
 
       {/* Search and Filter */}
@@ -222,12 +219,12 @@ const AdminUsersPage: React.FC = () => {
                         </span>
                       </div>
                       <div>
-                        <p className="font-medium text-foreground">{user.firstName} {user.lastName}</p>
+                        <p className="font-medium text-foreground truncate">{user.firstName} {user.lastName}</p>
                       </div>
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="flex items-center gap-2 text-muted-foreground">
+                    <div className="flex items-center gap-2 text-muted-foreground truncate">
                       <Mail className="h-4 w-4" />
                       {user.email}
                     </div>
@@ -247,24 +244,24 @@ const AdminUsersPage: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <button
+                      <Button
                         type="button"
                         onClick={() => handleEditClick(user)}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-sm font-medium"
-                        title="Edit User"
+                        aria-label={`Edit ${user.firstName} ${user.lastName}`}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         Edit
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => handleDeleteClick(user)}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors text-sm font-medium"
-                        title="Delete User"
+                        aria-label={`Delete ${user.firstName} ${user.lastName}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Delete
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -330,16 +327,12 @@ const AdminUsersPage: React.FC = () => {
                 </select>
               </div>
               <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="btn-secondary flex-1"
-                >
+                <Button type="button" onClick={() => setIsAddModalOpen(false)} variant="secondary" className="flex-1">
                   Cancel
-                </button>
-                <button type="submit" className="btn-primary flex-1">
+                </Button>
+                <Button type="submit" variant="primary" className="flex-1">
                   Add User
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -402,16 +395,12 @@ const AdminUsersPage: React.FC = () => {
                 </select>
               </div>
               <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="btn-secondary flex-1"
-                >
+                <Button type="button" onClick={() => setIsEditModalOpen(false)} variant="secondary" className="flex-1">
                   Cancel
-                </button>
-                <button type="submit" className="btn-primary flex-1">
+                </Button>
+                <Button type="submit" variant="primary" className="flex-1">
                   Save Changes
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -428,18 +417,12 @@ const AdminUsersPage: React.FC = () => {
               This action cannot be undone.
             </p>
             <div className="flex gap-3">
-              <button
-                onClick={() => setIsDeleteModalOpen(false)}
-                className="btn-secondary flex-1"
-              >
+              <Button onClick={() => setIsDeleteModalOpen(false)} variant="secondary" className="flex-1">
                 Cancel
-              </button>
-              <button
-                onClick={handleDeleteUser}
-                className="btn-primary bg-red-600 hover:bg-red-700 text-white flex-1"
-              >
+              </Button>
+              <Button onClick={handleDeleteUser} variant="primary" className="bg-red-600 hover:bg-red-700 text-white flex-1">
                 Delete
-              </button>
+              </Button>
             </div>
           </div>
         </div>

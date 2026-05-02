@@ -14,6 +14,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, AlertCircle, Wifi } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useRealtimeChartData } from '@/hooks/useRealtimeChartData';
 
 interface RealtimeChartDisplayProps {
@@ -125,13 +126,13 @@ export const RealtimeChartDisplay: React.FC<RealtimeChartDisplayProps> = ({
         )}
 
         <div className="mt-4 flex gap-2">
-          <button
+          <Button
             onClick={() => refetch()}
             disabled={isLoading}
-            className="px-3 py-1 text-sm bg-primary text-primary-foreground rounded hover:bg-primary/90 disabled:opacity-50"
+            className="px-3 py-1 text-sm"
           >
             {isLoading ? 'Refreshing...' : 'Refresh'}
-          </button>
+          </Button>
           <p className="text-xs text-muted-foreground flex items-center gap-2">
             <Wifi className="h-3 w-3" />
             Auto-refreshing every {pollInterval / 1000}s
@@ -142,8 +143,10 @@ export const RealtimeChartDisplay: React.FC<RealtimeChartDisplayProps> = ({
   );
 };
 
+type DataPoint = { time: string; timestamp: string; [key: string]: unknown };
+
 // Blood Pressure Chart Component
-const RealtimeBloodPressureChart: React.FC<{ data: any[] }> = ({ data }) => {
+const RealtimeBloodPressureChart: React.FC<{ data: DataPoint[] }> = ({ data }) => {
   return (
     <ResponsiveContainer width="100%" height={300}>
       <LineChart data={data} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
@@ -164,7 +167,7 @@ const RealtimeBloodPressureChart: React.FC<{ data: any[] }> = ({ data }) => {
             border: '1px solid rgba(255,255,255,0.2)',
             borderRadius: '8px',
           }}
-          formatter={(value: any) => value.toFixed(1)}
+          formatter={(value: unknown) => (typeof value === 'number' ? value.toFixed(1) : String(value))}
         />
         <Legend />
         <Line
@@ -192,7 +195,7 @@ const RealtimeBloodPressureChart: React.FC<{ data: any[] }> = ({ data }) => {
 
 // Single Metric Chart Component (Blood Sugar, Heart Rate, Temperature)
 const RealtimeSingleMetricChart: React.FC<{
-  data: any[];
+  data: DataPoint[];
   metric: string;
   unit: string;
 }> = ({ data, metric, unit }) => {
@@ -237,7 +240,7 @@ const RealtimeSingleMetricChart: React.FC<{
             border: '1px solid rgba(255,255,255,0.2)',
             borderRadius: '8px',
           }}
-          formatter={(value: any) => value.toFixed(1)}
+          formatter={(value: unknown) => (typeof value === 'number' ? value.toFixed(1) : String(value))}
         />
         <Area
           type="monotone"

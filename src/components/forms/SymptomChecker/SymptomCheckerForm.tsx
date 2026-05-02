@@ -61,7 +61,7 @@ const SymptomCheckerForm: React.FC<SymptomCheckerFormProps> = ({
 }) => {
   // Use provided patientId or extract from patientContext
   const effectivePatientId = patientId || patientContext?.patientId || 'guest';
-  
+
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [formState, setFormState] = useState<SymptomCheckerFormState>({
     currentStep: 1,
@@ -111,16 +111,38 @@ const SymptomCheckerForm: React.FC<SymptomCheckerFormProps> = ({
   }, [currentStep, isStep1Valid, isStep2Valid, isStep3Valid]);
 
   const handleSymptomChange = useCallback((symptomIds: string[]) => {
-    setFormState((prev) => ({
-      ...prev,
-      selectedSymptomIds: symptomIds,
-      // Reset symptom details for unselected symptoms
-      symptomDetails: prev.symptomDetails.filter((d) =>
-        symptomIds.includes(d.symptomId)
-      ),
-      errors: {},
-    }));
+    setFormState((prev) => {
+      const existingDetails = new Map(prev.symptomDetails.map(d => [d.symptomId, d]));
+      const newDetails: SymptomDetail[] = [];
+
+      symptomIds.forEach(id => {
+        if (id === 'sym_custom') return;
+
+        if (existingDetails.has(id)) {
+          newDetails.push(existingDetails.get(id)!);
+        } else {
+          const symptom = getSymptomById(id);
+          if (symptom) {
+            newDetails.push({
+              symptomId: id,
+              symptomName: symptom.name,
+              severity: 'mild',
+              duration: '1-3 days',
+              onsetType: 'sudden'
+            });
+          }
+        }
+      });
+
+      return {
+        ...prev,
+        selectedSymptomIds: symptomIds,
+        symptomDetails: newDetails,
+        errors: {},
+      };
+    });
   }, []);
+
 
   const handleDetailsChange = useCallback((details: SymptomDetail[]) => {
     setFormState((prev) => ({
@@ -308,11 +330,10 @@ const SymptomCheckerForm: React.FC<SymptomCheckerFormProps> = ({
                     <div className="text-sm text-muted-foreground mt-2 space-y-1">
                       <p>
                         <strong>Severity:</strong>{' '}
-                        <span className={`font-semibold ${
-                          detail.severity === 'severe' ? 'text-warning' :
+                        <span className={`font-semibold ${detail.severity === 'severe' ? 'text-warning' :
                           detail.severity === 'moderate' ? 'text-accent' :
-                          'text-primary'
-                        }`}>
+                            'text-primary'
+                          }`}>
                           {detail.severity.charAt(0).toUpperCase() +
                             detail.severity.slice(1)}
                         </span>
@@ -415,13 +436,12 @@ const SymptomCheckerForm: React.FC<SymptomCheckerFormProps> = ({
               {[1, 2, 3].map((step) => (
                 <div key={step} className="flex-1 flex flex-col items-center">
                   <div
-                    className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold transition-all ${
-                      step === currentStep
-                        ? 'bg-primary text-primary-foreground shadow-glow-sm'
-                        : step < currentStep
-                          ? 'bg-success text-success-foreground'
-                          : 'bg-muted text-muted-foreground'
-                    }`}
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold transition-all ${step === currentStep
+                      ? 'bg-primary text-primary-foreground shadow-glow-sm'
+                      : step < currentStep
+                        ? 'bg-success text-success-foreground'
+                        : 'bg-muted text-muted-foreground'
+                      }`}
                   >
                     {step < currentStep ? <CheckCircle2 className="h-5 w-5" /> : step}
                   </div>
@@ -495,8 +515,9 @@ const SymptomCheckerForm: React.FC<SymptomCheckerFormProps> = ({
           className="flex-1 sm:flex-none"
         >
           <ChevronLeft className="h-4 w-4 mr-2" />
-          Previous
+          Back
         </Button>
+
 
         <Button
           onClick={isEmbedded && currentStep === 3 ? handleSubmit : handleNext}
@@ -516,9 +537,10 @@ const SymptomCheckerForm: React.FC<SymptomCheckerFormProps> = ({
             )
           ) : (
             <>
-              Next <ChevronRight className="h-4 w-4 ml-2" />
+              Continue <ChevronRight className="h-4 w-4 ml-2" />
             </>
           )}
+
         </Button>
       </div>
 
