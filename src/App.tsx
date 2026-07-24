@@ -53,6 +53,8 @@ import PatientRecordsPage from "@/pages/patient/PatientRecordsPage";
 import PatientMedicalRecordsPage from "@/pages/patient/PatientMedicalRecordsPage";
 import PatientProfilePage from "@/pages/patient/PatientProfilePage";
 import PrivacyDataControlPage from "@/pages/patient/PrivacyDataControlPage";
+import MedicalImagingPage from "@/pages/patient/MedicalImagingPage";
+import RiskPredictionPage from "@/pages/patient/RiskPredictionPage";
 import NotFound from "./pages/NotFound";
 import PatientProfileCompletionPage from "./pages/PatientProfileCompletionPage";
 
@@ -195,6 +197,8 @@ const App = () => (
                   <Route path="interactive-calendar" element={<InteractiveCalendarDemoPage />} />
                   <Route index element={<PatientDashboard />} />
                   <Route path="symptom-checker" element={<PatientSymptomCheckerPage />} />
+                  <Route path="imaging" element={<MedicalImagingPage />} />
+                  <Route path="risk-prediction" element={<RiskPredictionPage />} />
                   <Route path="appointments" element={<PatientAppointmentsPage />} />
                   <Route path="appointments/book" element={<BookAppointmentPage />} />
                   <Route path="messages" element={<ChatPage />} />
