@@ -58,6 +58,9 @@ const navItems: NavItem[] = [
 
   // Patient routes
   { label: 'Dashboard', path: '/patient', icon: LayoutDashboard, roles: ['patient'] },
+  { label: 'Symptom Checker', path: '/patient/symptom-checker', icon: Stethoscope, roles: ['patient'] },
+  { label: 'Medical Imaging', path: '/patient/imaging', icon: FileText, roles: ['patient'] },
+  { label: 'Risk Prediction', path: '/patient/risk-prediction', icon: ClipboardList, roles: ['patient'] },
   { label: 'Appointments', path: '/patient/appointments', icon: Calendar, roles: ['patient'] },
   { label: 'Book Appointment', path: '/patient/appointments/book', icon: ClipboardList, roles: ['patient'] },
   { label: 'Messages', path: '/patient/messages', icon: MessageSquare, roles: ['patient'] },

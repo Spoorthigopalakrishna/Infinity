@@ -31,6 +31,9 @@ const PatientDashboardLayout: React.FC = () => {
   const categories = useMemo(
     () => [
       { id: 'dashboard', label: 'Dashboard', path: '/patient' },
+      { id: 'symptom-checker', label: 'AI Symptom Checker', path: '/patient/symptom-checker' },
+      { id: 'imaging', label: 'AI Medical Imaging', path: '/patient/imaging' },
+      { id: 'risk-prediction', label: 'AI Risk Prediction', path: '/patient/risk-prediction' },
       { id: 'appointments', label: 'Appointments', path: '/patient/appointments' },
       { id: 'book', label: 'Book Appointments', path: '/patient/appointments/book' },
       { id: 'records', label: 'Records', path: '/patient/records' },
@@ -40,6 +43,9 @@ const PatientDashboardLayout: React.FC = () => {
   );
 
   const getActiveFromPath = (pathname: string) => {
+    if (pathname.startsWith('/patient/symptom-checker')) return 'symptom-checker';
+    if (pathname.startsWith('/patient/imaging')) return 'imaging';
+    if (pathname.startsWith('/patient/risk-prediction')) return 'risk-prediction';
     if (pathname.startsWith('/patient/appointments/book')) return 'book';
     if (pathname.startsWith('/patient/appointments')) return 'appointments';
     if (pathname.startsWith('/patient/records')) return 'records';
